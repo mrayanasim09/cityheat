@@ -1,96 +1,121 @@
 # Decisions
 
-These rules were written on 25 December 2026 and committed before any code in this repository, and before any temperature from the test period was opened.
+Written on 25 December 2026, before any temperature from the test period was opened. The first version (commit `9ed5788`) was replaced on the same day, after a second AI agent attacked it. Section 7 says what changed and why.
 
-**What had already been seen.** An older, private project looked at MODIS data for Lahore for 15 to 25 May 2020 (11 days). Several rules below were chosen because of what those days showed. Those are marked *(seen)*. The 11 days are left out of every result.
+**What had already been seen.** An older, private project looked at MODIS data for 15 to 25 May 2020 (11 days) in a 220 km square around Lahore. Rules marked *(seen)* were chosen because of what those days showed. The 11 days are left out of every result, for every city.
 
 **How to change a rule.** Do not edit sections 1 to 6 after milestone M2. Add a dated entry in section 7 with the reason, commit it, and only then run anything.
 
 ---
 
+## The question
+
+**Is a city's heat island bigger than what ordinary countryside shows?**
+
+One patch of farmland is often warmer or cooler than the land around it, with no city there. So a difference between a city and its countryside proves little until it is compared with the differences between ordinary rural places. *(seen)*
+
 ## 1. Data
 
-- **Temperature:** MODIS daily land surface temperature, collection 6.1. Terra (MOD11A1) and Aqua (MYD11A1), day and night, from Microsoft Planetary Computer.
-- **Period:** 1 May to 30 June, 2016 to 2026. The city map is from 2021, so older years would mix city growth with heat.
-- **Left out for Lahore:** 15 to 25 May 2020. If one of these days reaches the analysis, the tool stops.
-- **City map:** ESA WorldCover 2021 (v200), read at about 40 m to keep the download small. In a 20 km block around Lahore this gives a built-up share 1.6 percentage points higher than the full 10 m map (72.8% against 71.1%). The three city definitions differ by far more than that.
+- **Temperature:** MODIS daily land surface temperature, collection 6.1. Terra (MOD11A1) and Aqua (MYD11A1), day and night, from Microsoft Planetary Computer. Whole tiles are saved once and used for every city in them.
+- **Period:** 1 May to 30 June, 2016 to 2022. The city map is from 2021, so older years would mix city growth with heat. Later years are left out because both satellites drift: Terra passed before 10:15 from about October 2022, and Aqua after 13:45 from about February 2023 (NASA MODIS Land news page). A little drift before that remains.
+- **Left out:** 15 to 25 May 2020. If one of these days reaches the analysis, the tool stops.
+- **City map:** ESA WorldCover 2021 (v200), full 10 m detail.
 - **Height:** Copernicus DEM, 90 m.
-- **Grid:** 220 x 220 cells of 1 km, in the UTM zone of the centre point. Maps are averaged onto it. MODIS uses the nearest pixel.
-- **Lahore centre point:** 31.55 N, 74.34 E.
+- **Grid:** 340 x 340 cells of 1 km, in the UTM zone of the centre point. Maps are averaged onto it. Each cell takes the MODIS pixel that holds its centre.
 - **Same day delivered twice:** use the file with the newest production time.
-- **Download limit:** 2 GB. Beyond that the tool stops and asks.
+- **Download limit:** 2 GB. Beyond that the tool stops and asks. The full study needs about 3.7 GB.
 
 ## 2. City and countryside
 
 "Built-up", "water" and "cropland" are the share of a 1 km cell with that class. A cell without map data never counts.
 
-**City**
-- Primary: cells at least 50% built-up *(seen)*. Alternatives: at least 25%, at least 80%.
-- Cells that touch, also at corners, form a group. Use the largest group with a cell within 15 km of the centre point. If two are equal, use the nearer one.
+- **City:** cells at least 50% built-up *(seen)*. Cells that touch, also at corners, form a group. Use the largest group with a cell within 15 km of the centre point. If two are equal, use the nearer one.
+- **Countryside:** 10 to 30 km from the nearest city cell, under 10% built-up, under 10% water, and within 100 m of the city's median height.
+- **Limits:** at least 30 city cells and 300 countryside cells, all in one MODIS tile.
 
-**Countryside**
-- Primary: 10 to 30 km from the nearest city cell, under 10% built-up, under 10% water, and within 100 m of the city's median height.
-- Alternative 1: same distance, water and height rules, at least 70% cropland instead of the built-up rule.
-- Alternative 2: as primary, but 5 to 20 km.
-- Directions *(seen)*: the primary countryside split into North, East, South and West quarters, by bearing from the middle of the city.
+No administrative or national border is used.
 
-**Limits**
-- At least 30 city cells and 300 countryside cells. Otherwise that definition is missing.
-- City and countryside must lie in one MODIS tile. Otherwise the tool stops.
-
-No administrative boundary and no national border is used. Lahore's countryside therefore includes land in India.
+**Which cities.** Every city in MODIS tile h24v05 that meets the limits above. They enter by this rule, not by choice. If two cities share more than half of the smaller countryside, only the larger city stays. The list is made with maps only and committed before any temperature is opened.
 
 ## 3. Which pixels, days and years count
 
-- **Pixel** *(seen)*: temperature present, and flagged with an error of 2 K or better (QC bits 0-1 are 00 or 01, and bits 6-7 are 00 or 01). The stricter common filter (bits 0-1 are 00) is reported in one line only: the median share of city cells it keeps. In the 11 days seen it removed most of the city and almost none of the countryside.
-- **Impossible values:** pixels outside 200 to 360 K are dropped and counted. If they are more than 1% of a day's pixels, the tool stops.
+- **Pixel** *(seen)*: temperature present, and flagged with an error of 2 K or better (QC bits 0-1 are 00 or 01, and bits 6-7 are 00 or 01).
+- **Impossible values:** pixels outside 200 to 360 K are dropped and counted. If they are more than 1% of all valid pixels of one satellite and time of day, the tool stops.
 - **Day** *(seen)*: at least 80% of the city cells **and** 80% of the countryside cells have a valid pixel.
 - **Year:** at least 10 days.
-- **Result:** at least 8 years.
-
-Coverage is tested for each definition separately.
+- **Result:** at least 6 of the 7 years.
 
 ## 4. The number
 
 - Day value = mean of city cells minus mean of countryside cells.
 - Year value = median of its day values.
-- Result = mean of the year values, with a 95% t-interval across years.
-- 13 results for each satellite, for day and for night: 3 city x 3 countryside definitions, plus the primary city against each of the 4 directions.
+- Result = mean of the year values.
 - Terra and Aqua are never combined. Day and night are never combined.
-- The interval covers differences between years only. The spread between definitions is shown beside it and never merged into it.
 - If all year values of a result are identical, the tool stops: that is a data fault.
 
-## 5. Background check and verdict
+**The conventional test**, shown for comparison: a 95% t-interval across years. The city is "conventionally clear" if the interval does not include zero. This is how a difference is often tested. It does not ask how much rural places differ.
 
-**Background check.** Move the primary city's shape, without turning it, in steps of 5 km up to 100 km. A place is used if at least 90% of its cells are rural (under 10% built-up, under 10% water, within 100 m of the city's median height). Its value is found by the same rules, against the city's own primary countryside. Report the lowest and highest value, the number of places, and how many do not overlap (picked in order, first come first kept). No p-value is given, because the places overlap.
+**Sensitivity.** The same number with one choice changed at a time. These never vote and never change the verdict. If any has the opposite sign, the report says SIGN CHANGES and names it.
+- City cells at least 25%, and at least 80%, built-up.
+- Countryside of at least 70% cropland instead of the built-up rule; countryside at 5 to 20 km.
+- Countryside to the north, east, south and west only (quarters, by bearing from the middle of the city).
+- The strict filter: only pixels with QC bits 0-1 equal to 00. The city then needs only 10 cells on a day, not 80%, because this filter removes most of a city *(seen)*. The countryside still needs 80%.
 
-Using the city's own countryside means that real regional differences widen the range. That makes it harder to call a city warmer, which is the safe direction.
+**Filter effect** = primary minus strict, on days when both exist, then the same year and result rules. It shows what the filter does. The filter also changes *which* cells are measured, so this is not a pure measure of error.
 
-**Verdict.** One for each satellite, for day and for night. First match wins. "Clearly" means the whole 95% interval is on that side of zero. The shares of results above and below zero are always printed.
+## 5. Background places and verdict
+
+**Places.** Move the city's shape, without turning it, in steps of 5 km up to 100 km. Each place gets its **own** countryside by the rules of section 2, with its own median height. A place is used if:
+- all its cells lie in the MODIS tile, and at least 90% of them are rural (under 10% built-up, under 10% water, within 100 m of the place's median height);
+- at least 80% of its 10 to 30 km surroundings lie in the tile;
+- it has at least 300 countryside cells.
+
+Its value is found by the rules of sections 3 and 4, exactly as for the city.
+
+**Background range** = M ± t(0.975, m-1) x s x sqrt(1 + 1/m). M and s are the mean and standard deviation of all place values. m is the number of places that do not overlap, picked from the nearest outwards.
+
+In a test on rural land near Lahore on the 11 seen days, this range gave 5 to 6% false alarms at night and 0 to 8% by day, for city shapes from 30 to 493 cells. The lowest-to-highest range used before gave 1 to 15% at night, depending on the size.
 
 | Verdict | When |
 |---|---|
-| INSUFFICIENT DATA | The primary result is missing, or fewer than 7 of the 13 count |
-| DEPENDS ON DEFINITION | At least 20% of the results that count are clearly above zero and at least 20% clearly below |
-| NO CLEAR DIFFERENCE | The primary interval includes zero |
-| WITHIN BACKGROUND | The primary value is inside the background range |
-| WARMER / COOLER | Every result that counts is clearly on the same side, and at least 10 separate background places exist |
-| MOSTLY WARMER / COOLER | Anything else |
+| INSUFFICIENT DATA | No primary result, or fewer than 10 separate places |
+| NOT DISTINGUISHABLE | The result is inside the background range |
+| WARMER / COOLER | The result is above / below the range |
 
-**Known limit.** A bias shared by all definitions is not detected, except by the background check. In a simulation with a hidden bias of 1 K, the verdict was WARMER in 99.5% of cases. Every report must say this.
+NOT DISTINGUISHABLE means "cannot tell", not "no heat island". The range is always printed beside it, so the reader sees how large a difference would have been needed.
 
-## 6. Three claims about Lahore, written before looking
+**Known limits**
+- About 1 test in 20 is a false alarm. A study of 15 cities makes 60 tests, so expect about 3 by chance.
+- The test treats the city's position as one more place in the same landscape. Cities are not placed at random: many stand by rivers or on the best soil.
+- Clear-sky days only.
+
+## 6. Three claims, written before looking
+
+Lahore was seen, so it is left out of all counts. A city counts only if neither satellite gives INSUFFICIENT DATA for that time of day.
 
 | | Claim | It fails if |
 |---|---|---|
-| C1 *(seen)* | By day, the sign differs between directions | It happens in fewer than 8 of the 11 years, on either satellite |
-| C2 | By night, Lahore is WARMER on both satellites | Either satellite gives another verdict |
-| C3 | The May-June 2027 value is inside an 80% range published by 25 April 2027 (Aqua, day and night) | It is outside. VOID if fewer than 10 days count |
+| H1 | **Control.** At night, at least 80% of the cities are WARMER on both satellites | Fewer |
+| H2 | By day, on each satellite, at least 75% of the cities that are conventionally clear are NOT DISTINGUISHABLE | Fewer, on either satellite |
+| H3 | At night, the filter effect is at least 1 K in at least half of the cities, on both satellites | Fewer |
 
-- C1 for one year: at least one direction has a year value above zero and at least one below zero. If fewer than 8 years have values for at least two directions, C1 is NOT TESTED.
-- C2 mostly checks that the tool works. Published studies already report warm nights in Lahore. It is not a discovery.
-- C3 range: mean ± t(0.90, n-1) x s x sqrt(1 + 1/n), from the year values 2016 to 2026. It is only two values, so one hit or miss proves little.
+- NOT TESTED: H1 or H3 with fewer than 8 cities; H2 with fewer than 4 conventionally clear cities on either satellite.
+- H1 is not a discovery. Published work already reports warm nights in 90% of India's urban areas (Kumar et al. 2017). If H1 fails, suspect the tool first.
+- H2 is the main claim. It asks how often the usual test calls a difference clear when ordinary countryside shows the same. Simulated chance of holding, with assumed city effects of 0, 1, 2 and 3 K: about 83%, 69%, 29% and 4%.
+- H3 counts a city only if the filter effect exists on both satellites.
+- Cities share weather, and some share countryside. So only counts are given, with no p-value across cities.
+- *(seen)*: the idea of the background test, the contrast between day and night, and the spread of rural places (about 0.27 K at night, 1.65 K by day). They came from land that Amritsar, Gujranwala and Sialkot share. No value for any city but Lahore was computed from those days.
 
 ## 7. Changes
 
-None.
+**25 December 2026, before any test data was opened.** Sections 1 to 6 were rewritten. The old text is in commit `9ed5788`.
+
+| Before | Now | Why |
+|---|---|---|
+| "Does the number survive when the method changes?" | "Is it bigger than what countryside shows?" | Already answered: Liu et al. 2024 compared a dozen methods in 104 arid cities |
+| Lahore only, 2016-2026 | Every city in one tile, 2016-2022 | One city shows nothing general, and Lahore was already seen; satellite drift |
+| Verdict from 13 definitions | Verdict from the background range only | The countrysides overlapped by up to 95%, so they were almost the same vote |
+| Lowest-to-highest background range, against Lahore's countryside | t range, each place against its own countryside | False alarms depended on the size of the city |
+| Stop if 1% of one day's pixels are impossible | Drop and count; stop at 1% of a whole series | One bad pixel on a cloudy day could stop the whole run |
+| City map read at 40 m | Full 10 m | The 40 m version shows too much built-up land |
+| Claims C1, C2, C3 | H1, H2, H3 | C1 and C2 had been seen for Lahore in 2020; C3 was only two values |
