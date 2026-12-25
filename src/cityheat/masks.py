@@ -1,6 +1,7 @@
-"""Which cells are city, countryside and background places (DECISIONS.md sections 2 and 5)."""
+"""Which cells are city, countryside and background places (DECISIONS.md sections 2, 4 and 5)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from itertools import product
 
 import numpy as np
 from scipy import ndimage
@@ -21,17 +22,20 @@ class Maps:
 
 
 @dataclass(frozen=True)
-class Definition:
+class Area:
+    """Flat cell numbers of a city (or a city-shaped place) and of its countryside."""
+
     label: str
-    city: np.ndarray | None
-    ring: np.ndarray | None
+    city: np.ndarray
+    ring: np.ndarray
     problem: str | None = None  # why it cannot be used
 
 
 @dataclass(frozen=True)
 class Masks:
-    definitions: list[Definition]  # first is primary
-    places: np.ndarray  # one row of flat cell numbers for each background place
+    tile: str
+    areas: list[Area]  # first is primary
+    places: list[Area]  # nearest first
     height_removed_pct: float  # share of the primary countryside removed by the height rule
 
 
@@ -46,16 +50,24 @@ def find_city(maps: Maps, grid: Grid, min_built: float) -> np.ndarray | None:
     return groups == min(near)[2] if near else None
 
 
-def _height_ok(maps: Maps, city: np.ndarray) -> np.ndarray:
-    return np.abs(maps.height - np.nanmedian(maps.height[city])) <= s.MAX_HEIGHT_DIFF_M
+def _open_land(maps: Maps) -> np.ndarray:
+    return (maps.built < s.MAX_BUILT) & (maps.water < s.MAX_WATER)
+
+
+def _near_height(height: np.ndarray, reference: np.ndarray) -> np.ndarray:
+    """Cells within 100 m of the median height of the reference cells."""
+    known = reference[np.isfinite(reference)]
+    if not known.size:
+        return np.zeros(height.shape, bool)
+    return np.abs(height - np.median(known)) <= s.MAX_HEIGHT_DIFF_M
 
 
 def find_ring(maps: Maps, city: np.ndarray, km: tuple[int, int], cropland: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """Return the countryside, and the same area before the height rule."""
-    distance = ndimage.distance_transform_edt(~city) * s.CELL_M / 1000
-    land = maps.crop >= s.MIN_CROP if cropland else maps.built < s.MAX_BUILT
-    flat = (distance >= km[0]) & (distance <= km[1]) & land & (maps.water < s.MAX_WATER)
-    return flat & _height_ok(maps, city), flat
+    distance = ndimage.distance_transform_edt(~city)
+    land = (maps.crop >= s.MIN_CROP) & (maps.water < s.MAX_WATER) if cropland else _open_land(maps)
+    flat = (distance >= km[0]) & (distance <= km[1]) & land
+    return flat & _near_height(maps.height, maps.height[city]), flat
 
 
 def split_directions(city: np.ndarray, ring: np.ndarray) -> dict[str, np.ndarray]:
@@ -66,69 +78,87 @@ def split_directions(city: np.ndarray, ring: np.ndarray) -> dict[str, np.ndarray
     return {name: ring & (quarter == i) for i, name in enumerate(("north", "east", "south", "west"))}
 
 
-def find_places(maps: Maps, city: np.ndarray) -> np.ndarray:
-    """Move the city's shape to rural places."""
+def find_places(maps: Maps, city: np.ndarray, in_tile: np.ndarray) -> list[Area]:
+    """Move the city's shape to rural places. Each place gets its own countryside."""
     n_rows, n_cols = city.shape
-    rural = (maps.built < s.MAX_BUILT) & (maps.water < s.MAX_WATER) & _height_ok(maps, city)
     rows, cols = np.nonzero(city)
-    reach = s.PLACE_MAX_KM * 1000 // s.CELL_M
-    step = s.PLACE_STEP_KM * 1000 // s.CELL_M
+    # Surroundings of the shape, found on a larger canvas so that no edge cuts them.
+    edge = s.RING_KM[1] + 1
+    top, left = rows.min() - edge, cols.min() - edge
+    canvas = np.zeros((np.ptp(rows) + 1 + 2 * edge, np.ptp(cols) + 1 + 2 * edge), bool)
+    canvas[rows - top, cols - left] = True
+    distance = ndimage.distance_transform_edt(~canvas)
+    around_rows, around_cols = np.nonzero((distance >= s.RING_KM[0]) & (distance <= s.RING_KM[1]))
+    around_rows, around_cols = around_rows + top, around_cols + left
+
+    open_land = _open_land(maps)
+    steps = range(-s.PLACE_MAX_KM, s.PLACE_MAX_KM + 1, s.PLACE_STEP_KM)
+    shifts = sorted((dy**2 + dx**2, dy, dx) for dy, dx in product(steps, steps) if dy**2 + dx**2 <= s.PLACE_MAX_KM**2)
     places = []
-    for dy in range(-reach, reach + 1, step):
-        for dx in range(-reach, reach + 1, step):
-            r, c = rows + dy, cols + dx
-            if dy**2 + dx**2 > reach**2 or r.min() < 0 or c.min() < 0 or r.max() >= n_rows or c.max() >= n_cols:
-                continue
-            if 100 * rural[r, c].sum() >= s.PLACE_MIN_RURAL_PCT * len(rows):
-                places.append(r * n_cols + c)
-    return np.array(places, dtype=int).reshape(-1, len(rows))
+    for _, dy, dx in shifts:
+        r, c = rows + dy, cols + dx
+        if r.min() < 0 or c.min() < 0 or r.max() >= n_rows or c.max() >= n_cols or not in_tile[r, c].all():
+            continue
+        heights = maps.height[r, c]
+        rural = open_land[r, c] & _near_height(heights, heights)
+        if 100 * rural.sum() < s.PLACE_MIN_RURAL_PCT * len(r):
+            continue
+        ring_r, ring_c = around_rows + dy, around_cols + dx
+        keep = (ring_r >= 0) & (ring_c >= 0) & (ring_r < n_rows) & (ring_c < n_cols)
+        keep[keep] = in_tile[ring_r[keep], ring_c[keep]]
+        if 100 * keep.sum() < s.PLACE_MIN_RING_PCT * len(keep):
+            continue
+        ring_r, ring_c = ring_r[keep], ring_c[keep]
+        good = open_land[ring_r, ring_c] & _near_height(maps.height[ring_r, ring_c], heights)
+        if good.sum() >= s.MIN_RING_CELLS:
+            places.append(Area(f"{dy:+d} km, {dx:+d} km", r * n_cols + c, ring_r[good] * n_cols + ring_c[good]))
+    return places
 
 
-def count_separate(places: np.ndarray) -> int:
+def count_separate(places: list[Area]) -> int:
+    """How many places do not overlap, taken in order."""
     taken: set[int] = set()
     count = 0
-    for place in places.tolist():
-        if taken.isdisjoint(place):
-            taken.update(place)
+    for place in places:
+        cells = place.city.tolist()
+        if taken.isdisjoint(cells):
+            taken.update(cells)
             count += 1
     return count
 
 
-def _define(label: str, city: np.ndarray, ring: np.ndarray) -> Definition:
+def _area(label: str, city: np.ndarray | None, ring: np.ndarray | None) -> Area:
+    if city is None:
+        return Area(label, np.array([], int), np.array([], int), "no such city area")
     problem = None
     if city.sum() < s.MIN_CITY_CELLS:
         problem = f"only {city.sum()} city cells, need {s.MIN_CITY_CELLS}"
     elif ring.sum() < s.MIN_RING_CELLS:
         problem = f"only {ring.sum()} countryside cells, need {s.MIN_RING_CELLS}"
-    return Definition(label, city, ring, problem)
+    return Area(label, np.flatnonzero(city), np.flatnonzero(ring), problem)
 
 
 def build_masks(maps: Maps, grid: Grid) -> Masks:
-    definitions = []
-    for share in s.CITY_SHARES:
-        name = f"city >={share:.0%} built"
-        city = find_city(maps, grid, share)
-        if city is None:
-            if share == s.CITY_SHARES[0]:
-                raise CityHeatError(
-                    f"No built-up area within {s.SEARCH_RADIUS_KM} km of lon {grid.lon}, lat {grid.lat}. Check the coordinates."
-                )
-            definitions += [Definition(f"{name}, {r}", None, None, "no such city area") for r in ("10-30 km", "cropland", "5-20 km")]
-            continue
-        ring, before_height = find_ring(maps, city, s.RING_KM)
-        if share == s.CITY_SHARES[0]:
-            primary, primary_ring = city, ring
-            removed = 100 * (1 - ring.sum() / before_height.sum()) if before_height.any() else 0.0
-        definitions += [
-            _define(f"{name}, 10-30 km", city, ring),
-            _define(f"{name}, cropland", city, find_ring(maps, city, s.RING_KM, cropland=True)[0]),
-            _define(f"{name}, 5-20 km", city, find_ring(maps, city, s.NEAR_RING_KM)[0]),
-        ]
-    for name, part in split_directions(primary, primary_ring).items():
-        definitions.append(_define(f"primary city, {name}", primary, part))
+    city = find_city(maps, grid, s.MIN_CITY_SHARE)
+    if city is None:
+        raise CityHeatError(
+            f"No built-up area within {s.SEARCH_RADIUS_KM} km of lon {grid.lon}, lat {grid.lat}. Check the coordinates."
+        )
+    ring, before_height = find_ring(maps, city, s.RING_KM)
+    areas = [_area("primary", city, ring)]
+    for share in s.OTHER_CITY_SHARES:
+        other = find_city(maps, grid, share)
+        areas.append(_area(f"city >={share:.0%} built", other, None if other is None else find_ring(maps, other, s.RING_KM)[0]))
+    areas.append(_area("countryside 5-20 km", city, find_ring(maps, city, s.NEAR_RING_KM)[0]))
+    areas.append(_area("countryside cropland", city, find_ring(maps, city, s.RING_KM, cropland=True)[0]))
+    areas += [_area(f"countryside {name}", city, part) for name, part in split_directions(city, ring).items()]
 
-    used = np.any([d.city | d.ring for d in definitions if d.problem is None] or [primary], axis=0)
-    tiles = grid.modis_tiles(used)
+    tiles = grid.modis_tiles(city | ring)
     if len(tiles) > 1:
         raise CityHeatError(f"City and countryside cross {len(tiles)} satellite tiles ({', '.join(sorted(tiles))}). Not supported yet.")
-    return Masks(definitions, find_places(maps, primary), float(removed))
+    (tile,) = tiles
+    in_tile = grid.tile_pixels(tile) >= 0
+    areas = [replace(a, problem=a.problem or (None if in_tile.ravel()[np.r_[a.city, a.ring]].all() else "crosses into another satellite tile"))
+             for a in areas]
+    removed = 100 * (1 - ring.sum() / before_height.sum()) if before_height.any() else 0.0
+    return Masks(tile, areas, find_places(maps, city, in_tile), float(removed))

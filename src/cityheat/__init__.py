@@ -1,6 +1,6 @@
-"""Does a city's heat-island number survive when you change the method?"""
+"""Is a city's heat island bigger than what ordinary countryside shows?"""
 
-__version__ = "0.0.1"
+__version__ = "0.0.2"
 
 
 class CityHeatError(Exception):

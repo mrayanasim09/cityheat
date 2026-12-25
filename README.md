@@ -1,10 +1,10 @@
 # cityheat
 
-**Does a city's heat-island number survive when you change the method?**
+**Is a city's heat island bigger than what ordinary countryside shows?**
 
-You give `cityheat` a city. It measures how much hotter the city's surface is than the countryside, by day and by night, with 13 reasonable definitions of "city" and "countryside". Then it says whether the answer holds, depends on the definition, or cannot be given because the data is too weak.
+Satellites can show that a city's surface is warmer than the land around it. But one patch of farmland is often warmer than the land around it too, with no city there. `cityheat` measures both. It moves the shape of the city to many rural places nearby, repeats the same measurement there, and calls the city warmer only if it stands out from them.
 
-**Status: early development. There are no results yet.** The rules and the claims to be tested were written first, in [DECISIONS.md](DECISIONS.md). Lahore is the first test.
+**Status: early development. There are no results yet.** The rules, the list of cities and the claims to be tested were written first, in [DECISIONS.md](DECISIONS.md).
 
 ## Try it
 
@@ -18,23 +18,43 @@ python3 -m venv .venv
 .venv/bin/python -m pytest
 ```
 
-This shows which areas are compared for Lahore, without opening any temperature. It takes a few minutes the first time:
+This shows which areas are compared for one city, without opening any temperature. It takes a few minutes the first time:
 
 ```bash
 .venv/bin/cityheat run lahore --masks-only
 ```
 
-The full command, `cityheat run lahore`, downloads about 2.4 GB. It stops and asks before passing 2 GB.
+`cityheat run` measures all 15 cities of the study. One city uses the same satellite files, so both need about 3.7 GB of temperatures, plus up to 1 GB of maps for the full study. The tool stops before passing 2 GB; allow more with `--max-gb 5`.
+
+For another city, write a small file and run `cityheat run mycity.toml`:
+
+```toml
+[[city]]
+name = "My City"
+lon = 73.05
+lat = 33.60
+```
+
+## How this fits with earlier work
+
+It is already known that the number depends on the method:
+- [Liu et al. 2024](https://www.osti.gov/biblio/2483648) compared a dozen methods in 104 arid cities. By day, the sign flipped in nearly half of them.
+- [Yang et al. 2023](https://www.pnnl.gov/publications/influence-urban-extent-discrepancy-estimation-surface-urban-heat-island-intensity) showed the effect of the city's outline in 892 cities.
+- [Lai et al. 2017](https://isprs-archives.copernicus.org/articles/XLII-2-W7/515/2017/) showed the effect of the quality filter in 86 Chinese cities.
+- [Kumar et al. 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5656645) found that over 60% of India's urban areas are cooler than their surroundings by day, and about 90% are warmer at night.
+
+What `cityheat` adds is the comparison with moved city shapes. We found no earlier study that uses it as the test for a heat island, but our search was short. If you know one, please open an issue.
 
 ## What it cannot tell you
 
 - It measures *surface* temperature from space, not air temperature.
 - It sees clear-sky days only.
-- An error shared by all 13 definitions stays hidden, unless rural places show it too.
+- NOT DISTINGUISHABLE means "cannot tell", not "no heat island". By day, a city may need to differ by 3 K or more to stand out.
+- Cities are not placed at random. If they stand on special land, the comparison cannot fully correct for that.
 
 ## Where this comes from
 
-It replaces an older, private project: a Landsat study of Lahore, entered in the Ecoview 2026 competition. A later check found several errors in that study, and some of its claims were withdrawn. The biggest lesson was that its "city" was a whole district that is mostly farmland. Looking at 11 days of MODIS data from May 2020 then showed how much the number moves with the definition. Those days shaped the rules here, so they are left out of every result.
+It replaces an older, private project: a Landsat study of Lahore, entered in the Ecoview 2026 competition. A later check found several errors in that study, and some of its claims were withdrawn. Looking at 11 days of MODIS data from May 2020 then shaped the rules here, so those days are left out of every result, and Lahore is left out of the claims.
 
 ## Data
 

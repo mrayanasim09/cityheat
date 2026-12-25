@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cityheat"
-version = "0.0.1"
-description = "Does a city's heat-island number survive when you change the method?"
+version = "0.0.2"
+description = "Is a city's heat island bigger than what ordinary countryside shows?"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"

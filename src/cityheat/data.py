@@ -1,7 +1,5 @@
 """Download maps and MODIS images, keep a local copy, and stop on any failure."""
 
-import hashlib
-import json
 import os
 import threading
 from collections.abc import Iterator
@@ -14,26 +12,28 @@ import numpy as np
 import planetary_computer
 import pystac_client
 import rasterio
-from rasterio.merge import merge
+from rasterio.transform import from_origin
 from rasterio.warp import Resampling, reproject, transform_bounds
-from rasterio.windows import Window, from_bounds
+from rasterio.windows import Window
 
 from . import CityHeatError, DownloadError
 from . import settings as s
 from .analysis import Image
-from .grid import Grid
+from .grid import EARTH_R, TILE_M, TILE_PIXELS, Grid
 from .masks import Maps
-from .settings import City
 
 CATALOG = "https://planetarycomputer.microsoft.com/api/stac/v1"
 COLLECTION = "modis-11A1-061"
 WORLDCOVER = "_2021_v200_"
 CLASSES = {"built": 50, "crop": 40, "water": 80}
-MAP_DEGREES = 1 / 3000  # about 40 m
 SATELLITE = {"MOD11A1": "Terra", "MYD11A1": "Aqua"}
 LAYERS = {"day": ("LST_Day_1km", "QC_Day"), "night": ("LST_Night_1km", "QC_Night")}
+LST_TYPE, QC_TYPE = np.uint16, np.uint8
 FILE_HEADER_BYTES = 32_768
-CACHE_VERSION = 1  # raise when the content of saved files changes
+# Maps are saved in squares of 1 degree: land cover in blocks of 8 x 8 pixels (80 m), height in blocks of 4 x 4 (360 m).
+COVER_PIXELS, COVER_BLOCK = 12_000, 8
+HEIGHT_PIXELS, HEIGHT_BLOCK = 1_200, 4
+MAP_VERSION = 1  # raise when the content of saved map squares changes
 GDAL = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "GDAL_HTTP_TIMEOUT": "60",
         "GDAL_HTTP_MAX_RETRY": "4", "GDAL_HTTP_RETRY_DELAY": "2"}
 
@@ -94,26 +94,12 @@ def choose_items(items: list, tile: str, days: set[date]) -> list:
     return [best[k] for k in sorted(best)]
 
 
-def cache_folder(root: Path, city: City) -> Path:
-    """Saved files depend on the place and the grid. A change gives a new folder."""
-    key = json.dumps([city.lon, city.lat, s.GRID_CELLS, s.CELL_M, COLLECTION, WORLDCOVER, MAP_DEGREES, CACHE_VERSION])
-    return root / f"{city.name.lower().replace(' ', '-')}-{hashlib.sha256(key.encode()).hexdigest()[:12]}"
-
-
 def _save(path: Path, **arrays: np.ndarray) -> None:
     """Write to a temporary name first, so a stopped run never leaves half a file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp.npz")
     np.savez_compressed(temp, **arrays)
     os.replace(temp, path)
-
-
-def _window(src, grid: Grid) -> Window:
-    bounds = transform_bounds(grid.crs, src.crs, *grid.bounds, densify_pts=51)
-    window = from_bounds(*bounds, transform=src.transform)
-    row, col = int(window.row_off) - 1, int(window.col_off) - 1
-    window = Window(col, row, int(window.width) + 4, int(window.height) + 4)
-    return window.intersection(Window(0, 0, src.width, src.height))
 
 
 def _window_bytes(src, window: Window) -> int:
@@ -127,60 +113,80 @@ def _window_bytes(src, window: Window) -> int:
     return total
 
 
-def _read_layer(item, layer: str, grid: Grid, budget: Budget) -> np.ndarray:
+def _open(item, asset: str):
+    return rasterio.open(planetary_computer.sign(item.assets[asset].href))
+
+
+def _whole(src) -> Window:
+    return Window(0, 0, src.width, src.height)
+
+
+# --- MODIS ---
+
+
+def image_path(root: Path, item) -> Path:
+    return root / "modis" / f"{item.id}.npz"
+
+
+def _check_tile(src, tile: str, layer: str) -> None:
+    """The file must be the tile that its name says."""
+    left, top = (int(tile[1:3]) - 18) * TILE_M, (9 - int(tile[4:6])) * TILE_M
+    if src.shape != (TILE_PIXELS, TILE_PIXELS) or abs(src.bounds.left - left) > 1 or abs(src.bounds.top - top) > 1:
+        raise ValueError(f"this is not tile {tile}")
+    if src.dtypes[0] != (LST_TYPE if layer.startswith("LST") else QC_TYPE).__name__:
+        raise ValueError(f"unexpected number type {src.dtypes[0]}")
+
+
+def _read_layer(item, layer: str, budget: Budget) -> np.ndarray:
     try:
-        with rasterio.open(planetary_computer.sign(item.assets[layer].href)) as src:
-            window = _window(src, grid)
-            budget.add(_window_bytes(src, window))
-            data = src.read(1, window=window)
-            # 0 is "no data" in the temperature layer. In the QC layer 255 is a failed pixel.
-            fill = 0 if layer.startswith("LST") else 255
-            out = np.full(grid.shape, fill, dtype=data.dtype)
-            reproject(data, out, src_transform=src.window_transform(window), src_crs=src.crs, dst_transform=grid.transform,
-                      dst_crs=grid.crs, resampling=Resampling.nearest, dst_nodata=fill, init_dest_nodata=True)
-            return out
+        with _open(item, layer) as src:
+            _check_tile(src, read_name(item.id).tile, layer)
+            budget.add(_window_bytes(src, _whole(src)))
+            return src.read(1)
     except CityHeatError:
         raise
     except Exception as e:  # any failure must name the file
         raise DownloadError(f"{item.id}, layer {layer}: {type(e).__name__}: {e}") from e
 
 
-def fetch_item(item, folder: Path, grid: Grid, budget: Budget) -> Path:
-    path = folder / f"{item.id}.npz"
-    if not path.exists():
-        with rasterio.Env(**GDAL):
-            _save(path, **{layer: _read_layer(item, layer, grid, budget) for pair in LAYERS.values() for layer in pair})
-    return path
+def fetch_item(item, root: Path, budget: Budget) -> None:
+    with rasterio.Env(**GDAL):
+        _save(image_path(root, item), **{layer: _read_layer(item, layer, budget) for pair in LAYERS.values() for layer in pair})
 
 
-def _expected_bytes(item, grid: Grid) -> int:
+def _expected_bytes(item) -> int:
     total = 0
     for pair in LAYERS.values():
         for layer in pair:
             try:
-                with rasterio.Env(**GDAL), rasterio.open(planetary_computer.sign(item.assets[layer].href)) as src:
-                    total += _window_bytes(src, _window(src, grid))
+                with rasterio.Env(**GDAL), _open(item, layer) as src:
+                    total += _window_bytes(src, _whole(src))
             except Exception as e:
                 raise DownloadError(f"{item.id}, layer {layer}: {type(e).__name__}: {e}") from e
     return total
 
 
-def load_images(items: list, folder: Path, grid: Grid, budget: Budget) -> Iterator[Image]:
-    """Download what is missing, then give the images one by one."""
-    todo = [i for i in items if not (folder / f"{i.id}.npz").exists()]
-    if todo:
-        budget.check(_expected_bytes(todo[0], grid) * len(todo))
+def _all(job, things: list) -> None:
+    """Run the downloads side by side. The first failure stops everything."""
     pool = ThreadPoolExecutor(8)
     try:
-        for _ in pool.map(lambda item: fetch_item(item, folder, grid, budget), todo):
+        for _ in pool.map(job, things):
             pass
     finally:
         pool.shutdown(cancel_futures=True)
+
+
+def load_images(items: list, root: Path, budget: Budget) -> Iterator[Image]:
+    """Download what is missing, then give the images one by one."""
+    todo = [i for i in items if not image_path(root, i).exists()]
+    if todo:
+        budget.check(_expected_bytes(todo[0]) * len(todo))
+    _all(lambda item: fetch_item(item, root, budget), todo)
     for item in items:
         name = read_name(item.id)
-        with np.load(folder / f"{item.id}.npz") as saved:
+        with np.load(image_path(root, item)) as saved:
             for time, (lst, qc) in LAYERS.items():
-                yield Image(name.satellite, time, name.day, saved[lst], saved[qc])
+                yield Image(name.satellite, time, name.day, name.tile, saved[lst], saved[qc])
 
 
 def open_catalog():
@@ -197,36 +203,76 @@ def _search(catalog, what: str, **query) -> list:
         raise DownloadError(f"Search for {what} failed: {type(e).__name__}: {e}") from e
 
 
-def find_images(catalog, city: City, tile: str) -> list:
+def _tile_middle(tile: str) -> list[float]:
+    """A very small box in the middle of a tile."""
+    lat = (8.5 - int(tile[4:6])) * TILE_M / EARTH_R
+    lon = np.degrees((int(tile[1:3]) - 17.5) * TILE_M / (EARTH_R * np.cos(lat)))
+    lat = np.degrees(lat)
+    return [float(v) for v in (lon - 0.01, lat - 0.01, lon + 0.01, lat + 0.01)]
+
+
+def find_images(catalog, tile: str) -> list:
     items = []
-    for year in city.years:
-        days = city.days(year)
+    for year in s.YEARS:
+        days = s.season_days(year)
         # One day more on each side: catalog times are in UTC. choose_items keeps only the right days.
         period = f"{days[0] - timedelta(1)}/{days[-1] + timedelta(1)}"
-        point = [city.lon - 0.01, city.lat - 0.01, city.lon + 0.01, city.lat + 0.01]
-        found = _search(catalog, f"MODIS {year}", collections=[COLLECTION], bbox=point, datetime=period)
+        found = _search(catalog, f"MODIS {year}", collections=[COLLECTION], bbox=_tile_middle(tile), datetime=period)
         chosen = choose_items(found, tile, set(days))
         if not chosen:
-            raise DownloadError(f"No MODIS images found for {year}")
+            raise DownloadError(f"No MODIS images found for {tile} in {year}")
         items += chosen
     return items
 
 
-def _mosaic(items: list, asset: str, bounds: tuple, budget: Budget, res: float | None, nodata: float):
-    sources = []
+# --- Maps ---
+
+
+def choose_worldcover(items: list) -> list:
+    """The 2021 map only. A search also returns the 2020 one."""
+    return [i for i in items if WORLDCOVER in i.id]
+
+
+def map_path(root: Path, lon: int, lat: int) -> Path:
+    return root / f"maps{WORLDCOVER}{MAP_VERSION}" / f"{lat:+03d}{lon:+04d}.npz"
+
+
+def _covering(items: list, lon: int, lat: int):
+    """The file that holds the square with this south-west corner, or None (open sea has no file)."""
+    x, y = lon + 0.5, lat + 0.5
+    return next((i for i in items if i.bbox[0] <= x <= i.bbox[2] and i.bbox[1] <= y <= i.bbox[3]), None)
+
+
+def _blocks(values: np.ndarray, size: int) -> np.ndarray:
+    n = values.shape[0] // size
+    return values.reshape(n, size, n, size)
+
+
+def _read_cover(item, lon: int, lat: int, budget: Budget) -> dict[str, np.ndarray]:
+    """How many pixels of each class are in each block."""
+    with _open(item, "map") as src:
+        window = Window(round((lon - src.bounds.left) * COVER_PIXELS), round((src.bounds.top - lat - 1) * COVER_PIXELS), COVER_PIXELS, COVER_PIXELS)
+        budget.add(_window_bytes(src, window))
+        blocks = _blocks(src.read(1, window=window), COVER_BLOCK)
+    counts = {name: (blocks == code).sum((1, 3)) for name, code in CLASSES.items()}
+    return {k: v.astype(np.uint8) for k, v in (counts | {"known": (blocks != 0).sum((1, 3))}).items()}
+
+
+def _read_height(item, budget: Budget) -> np.ndarray:
+    # shortcut: the height file starts half a pixel (45 m) off the degree line. Fine for a 100 m rule on 1 km cells.
+    with _open(item, "data") as src:
+        budget.add(_window_bytes(src, _whole(src)))
+        return _blocks(src.read(1, out_shape=(HEIGHT_PIXELS, HEIGHT_PIXELS)), HEIGHT_BLOCK).mean((1, 3)).astype(np.float32)
+
+
+def fetch_square(cover, height, root: Path, lon: int, lat: int, budget: Budget) -> None:
     try:
-        for item in items:
-            sources.append(rasterio.open(planetary_computer.sign(item.assets[asset].href)))
-        data, transform = merge(sources, bounds=bounds, res=res, nodata=nodata)
-        budget.add(data.nbytes)  # uncompressed, so this is more than was really downloaded
-        return data[0], transform
+        with rasterio.Env(**GDAL):
+            _save(map_path(root, lon, lat), height=_read_height(height, budget), **_read_cover(cover, lon, lat, budget))
     except CityHeatError:
         raise
     except Exception as e:
-        raise DownloadError(f"Map {', '.join(i.id for i in items)}: {type(e).__name__}: {e}") from e
-    finally:
-        for src in sources:
-            src.close()
+        raise DownloadError(f"Map {cover.id} or {height.id}: {type(e).__name__}: {e}") from e
 
 
 def _average(data: np.ndarray, transform, grid: Grid) -> np.ndarray:
@@ -236,24 +282,30 @@ def _average(data: np.ndarray, transform, grid: Grid) -> np.ndarray:
     return out
 
 
-def choose_worldcover(items: list) -> list:
-    """The 2021 map only. A search also returns the 2020 one."""
-    return [i for i in items if WORLDCOVER in i.id]
+def load_maps(catalog, grid: Grid, root: Path, budget: Budget) -> Maps:
+    west, south, east, north = transform_bounds(grid.crs, "EPSG:4326", *grid.bounds, densify_pts=51)
+    west, south, east, north = int(np.floor(west)), int(np.floor(south)), int(np.ceil(east)), int(np.ceil(north))
+    squares = [(lon, lat) for lat in range(south, north) for lon in range(west, east)]
+    missing = [q for q in squares if not map_path(root, *q).exists()]
+    if missing:
+        box = (west + 0.01, south + 0.01, east - 0.01, north - 0.01)
+        covers = choose_worldcover(_search(catalog, "WorldCover", collections=["esa-worldcover"], bbox=box))
+        heights = _search(catalog, "Copernicus DEM", collections=["cop-dem-glo-90"], bbox=box)
+        found = [(_covering(covers, *q), _covering(heights, *q), q) for q in missing]
+        if gaps := [q for c, h, q in found if (c is None) != (h is None)]:
+            raise DownloadError(f"Only one of the two maps exists for these squares (lon, lat): {gaps}")
+        _all(lambda f: fetch_square(f[0], f[1], root, *f[2], budget), [f for f in found if f[0] is not None])
 
-
-def load_maps(catalog, city: City, grid: Grid, folder: Path, budget: Budget) -> Maps:
-    path = folder / "maps.npz"
-    if not path.exists():
-        west, south, east, north = transform_bounds(grid.crs, "EPSG:4326", *grid.bounds, densify_pts=51)
-        box = (np.floor(west * 100) / 100, np.floor(south * 100) / 100, np.ceil(east * 100) / 100, np.ceil(north * 100) / 100)
-        cover_items = choose_worldcover(_search(catalog, "WorldCover", collections=["esa-worldcover"], bbox=box))
-        height_items = _search(catalog, "Copernicus DEM", collections=["cop-dem-glo-90"], bbox=box)
-        if not cover_items or not height_items:
-            raise DownloadError(f"No land-cover or height map found around {city.name}")
-        with rasterio.Env(**GDAL):
-            cover, cover_tf = _mosaic(cover_items, "map", box, budget, MAP_DEGREES, 0)
-            height, height_tf = _mosaic(height_items, "data", box, budget, None, np.nan)
-        layers = {name: _average(np.where(cover == 0, np.nan, cover == code), cover_tf, grid) for name, code in CLASSES.items()}
-        _save(path, height=_average(height, height_tf, grid), **layers)
-    with np.load(path) as saved:
-        return Maps(**{k: saved[k] for k in ("built", "crop", "water", "height")})
+    layers = {}
+    for name in (*CLASSES, "height"):
+        n = HEIGHT_PIXELS // HEIGHT_BLOCK if name == "height" else COVER_PIXELS // COVER_BLOCK
+        whole = np.full(((north - south) * n, (east - west) * n), np.nan, np.float32)
+        for lon, lat in squares:
+            path = map_path(root, lon, lat)
+            if not path.exists():
+                continue  # open sea: stays without data, so its cells never count
+            with np.load(path) as saved:
+                values = saved["height"] if name == "height" else np.where(saved["known"] > 0, saved[name] / np.maximum(saved["known"], 1), np.nan)
+            whole[(north - 1 - lat) * n:(north - lat) * n, (lon - west) * n:(lon - west + 1) * n] = values
+        layers[name] = _average(whole, from_origin(west, north, 1 / n, 1 / n), grid)
+    return Maps(**layers)

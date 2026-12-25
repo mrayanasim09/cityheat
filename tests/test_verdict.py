@@ -1,73 +1,77 @@
-"""Verdict rules, with made-up results."""
+"""Verdict and claims, with made-up results."""
 
-import numpy as np
 import pytest
 
-from cityheat.stats import summarise
-from cityheat.verdict import Background, decide
+from cityheat.settings import pick_cities
+from cityheat.stats import Background, Result
+from cityheat.verdict import decide, judge_claims
 
-FAR = Background(-0.7, 0.7, 200, 13)
-YEARS = range(2016, 2027)
-
-
-def _results(year_table):
-    return [summarise(str(i), {y: [v] * 10 for y, v in zip(YEARS, row)}) for i, row in enumerate(year_table)]
+RANGE = Background(100, 20, 0.0, 0.4, -0.9, 0.9)
 
 
-def _table(means, seed=0, spread=0.4):
-    rng = np.random.default_rng(seed)
-    noise = rng.normal(0, spread, 11)
-    return np.array(means)[:, None] + noise - noise.mean() + rng.normal(0, 0.05, (len(means), 11))
+def _result(value):
+    return Result("primary", value, None, None, {}, {}, None if value is not None else "only 2 usable years, need 6")
 
 
-def _verdict(means, background=FAR):
-    return decide(_results(_table(means)), background).text
+@pytest.mark.parametrize("value, verdict", [(0.91, "WARMER"), (0.89, "NOT DISTINGUISHABLE"), (-0.89, "NOT DISTINGUISHABLE"), (-0.91, "COOLER")])
+def test_verdict(value, verdict):
+    assert decide(_result(value), RANGE)[0] == verdict
 
 
-def test_all_agree():
-    assert _verdict([2.0] * 13) == "WARMER"
-    assert _verdict([-2.0] * 13) == "COOLER"
+def test_missing_result_or_background():
+    assert decide(_result(None), RANGE) == ("INSUFFICIENT DATA", "only 2 usable years, need 6")
+    assert decide(_result(3.0), Background(40, 9)) == ("INSUFFICIENT DATA", "only 9 separate background places, need 10")
 
 
-def test_35_one_odd_definition():
-    assert _verdict([2.0] * 12 + [-2.0]) == "MOSTLY WARMER"
+def _city(night=("WARMER", "WARMER"), day=("NOT DISTINGUISHABLE", "NOT DISTINGUISHABLE"), clear=(True, True), effect=(1.5, 1.5), seen=False):
+    return {"city": {"name": "x", "seen": seen}, "satellites": {
+        sat: {"night": {"verdict": night[i], "conventionally_clear": True, "filter_effect": {"value": effect[i]}},
+              "day": {"verdict": day[i], "conventionally_clear": clear[i], "filter_effect": {"value": 0.0}}}
+        for i, sat in enumerate(("Terra", "Aqua"))}}
 
 
-def test_36_three_directions_point_the_other_way():
-    assert _verdict([2.0] * 10 + [-2.0] * 3) == "DEPENDS ON DEFINITION"
+def _states(cities):
+    return {k: v["state"] for k, v in judge_claims(cities).items()}
 
 
-def test_primary_near_zero():
-    assert _verdict([0.0] + [2.0] * 12) == "NO CLEAR DIFFERENCE"
+def test_all_claims_hold():
+    assert _states([_city()] * 10) == {"H1": "HELD", "H2": "HELD", "H3": "HELD"}
 
 
-def test_within_background():
-    assert _verdict([2.0] * 13, Background(-3, 3, 200, 13)) == "WITHIN BACKGROUND"
+@pytest.mark.parametrize("bad, state", [(2, "HELD"), (3, "FAILED")])
+def test_h1_needs_80_percent_on_both_satellites(bad, state):
+    one = _city(night=("WARMER", "NOT DISTINGUISHABLE"))
+    assert _states([_city()] * (10 - bad) + [one] * bad)["H1"] == state
 
 
-@pytest.mark.parametrize("background", [Background(None, None, 0, 0), Background(-0.7, 0.7, 50, 9)])
-def test_38_too_few_background_places_is_capped(background):
-    v = decide(_results(_table([2.0] * 13)), background)
-    assert v.text == "MOSTLY WARMER" and str(background.separate) in v.reason
+@pytest.mark.parametrize("bad, state", [(2, "HELD"), (3, "FAILED")])
+def test_h2_needs_75_percent_on_each_satellite(bad, state):
+    one = _city(day=("NOT DISTINGUISHABLE", "COOLER"))
+    found = judge_claims([_city()] * (8 - bad) + [one] * bad)["H2"]
+    assert found["state"] == state and found["Terra"]["state"] == "HELD" and found["Aqua"]["of_these_not_distinguishable"] == 8 - bad
 
 
-def _with_missing(n, primary_missing=False):
-    results = _results(_table([2.0] * 13))
-    none = summarise("none", {y: [] for y in YEARS})
-    return [none] + results[1:] if primary_missing else results[:13 - n] + [none] * n
+def test_h2_counts_only_conventionally_clear_cities():
+    unclear = _city(day=("WARMER", "WARMER"), clear=(False, False))
+    assert _states([_city()] * 4 + [unclear] * 6)["H2"] == "HELD"
+    assert _states([_city()] * 3 + [unclear] * 7)["H2"] == "NOT TESTED"
 
 
-def test_missing_results():
-    assert decide(_with_missing(6), FAR).text == "WARMER"
-    assert decide(_with_missing(7), FAR).text == "INSUFFICIENT DATA"
-    assert decide(_with_missing(0, primary_missing=True), FAR).text == "INSUFFICIENT DATA"
+@pytest.mark.parametrize("small, state", [(5, "HELD"), (6, "FAILED")])
+def test_h3_needs_half_of_the_cities_on_both_satellites(small, state):
+    assert _states([_city(effect=(1.0, 1.0))] * (10 - small) + [_city(effect=(1.5, 0.99))] * small)["H3"] == state
 
 
-def test_32_true_zero_rarely_gives_a_clear_answer():
-    rng = np.random.default_rng(3)
-    wrong = 0
-    for _ in range(1000):
-        weather = rng.normal(0, 0.4, 11)
-        table = np.r_[0, rng.normal(0, 0.3, 12)][:, None] + weather + rng.normal(0, 0.1, (13, 11))
-        wrong += decide(_results(table), Background(-0.1, 0.1, 200, 13)).text in ("WARMER", "COOLER")
-    assert wrong < 50
+def test_seen_and_insufficient_cities_are_not_counted():
+    seen, weak = _city(night=("COOLER",) * 2, seen=True), _city(night=("WARMER", "INSUFFICIENT DATA"))
+    found = judge_claims([_city()] * 8 + [seen] * 5 + [weak] * 5)
+    assert found["H1"] == {"cities": 8, "warmer_on_both": 8, "state": "HELD"} and found["H2"]["Terra"]["cities"] == 13
+
+
+def test_too_few_cities_is_not_tested():
+    assert _states([_city()] * 7) == {"H1": "NOT TESTED", "H2": "HELD", "H3": "NOT TESTED"}
+    assert _states([_city()] * 7 + [_city(effect=(None, 2.0))])["H3"] == "NOT TESTED"
+
+
+def test_only_lahore_is_marked_as_seen():
+    assert [c.name for c in pick_cities([]) if c.seen] == ["Lahore"]

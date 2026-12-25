@@ -1,41 +1,66 @@
 """Plain-text report."""
 
+from .verdict import INSUFFICIENT, SATELLITES
+
 MISSING = "missing"
 
-LIMITS = """This is surface temperature seen from space, not air temperature.
-Clear-sky days only. The interval covers differences between years, not the choice of definition.
-A bias shared by all definitions cannot be detected, except by the background check."""
+LIMITS = """This is surface temperature seen from space on clear days, not air temperature.
+NOT DISTINGUISHABLE means "cannot tell", not "no heat island".
+About 1 test in 20 is a false alarm."""
 
 
 def number(value: float | None, unit: str = " K") -> str:
     return MISSING if value is None else f"{value:+.2f}{unit}"
 
 
-def format_masks(masks: dict) -> str:
-    lines = [f"{'Definition':<34}{'city':>8}{'countryside':>13}"]
-    for d in masks["definitions"]:
-        cells = [MISSING if d[k] is None else str(d[k]) for k in ("city_cells", "countryside_cells")]
-        lines.append(f"{d['label']:<34}{cells[0]:>8}{cells[1]:>13}" + (f"  NOT USED: {d['problem']}" if d["problem"] else ""))
-    lines.append(f"Height rule removed {masks['countryside_removed_by_height_pct']:.0f}% of the primary countryside.")
-    lines.append(f"Places for the background check: {masks['background_places']}.")
+def _result(r: dict) -> str:
+    if r["value"] is None:
+        return f"{MISSING}  ({r['problem']})"
+    return f"{number(r['value'])}  [{number(r['low'], '')}, {number(r['high'], '')}]"
+
+
+def format_masks(city: dict, masks: dict) -> str:
+    lines = [f"{city['name']}, tile {masks['tile']}", f"{'Areas (1 km cells)':<26}{'city':>8}{'countryside':>13}"]
+    for a in masks["areas"]:
+        lines.append(f"{a['label']:<26}{a['city_cells']:>8}{a['countryside_cells']:>13}" + (f"  NOT USED: {a['problem']}" if a["problem"] else ""))
+    lines.append(f"The height rule removed {masks['countryside_removed_by_height_pct']:.0f}% of the countryside.")
+    lines.append(f"Background places: {masks['background_places']}, of which {masks['separate_places']} do not overlap.")
     return "\n".join(lines)
 
 
-def format_report(results: dict) -> str:
-    city = results["city"]
-    out = [f"{city['name']}, May-June {city['years'][0]}-{city['years'][1]}", "", format_masks(results["masks"])]
-    for satellite, times in results["satellites"].items():
+def format_city(result: dict) -> str:
+    out = [f"May-June {result['years'][0]}-{result['years'][1]}", format_masks(result["city"], result["masks"])]
+    for satellite, times in result["satellites"].items():
         for time, r in times.items():
-            v, b = r["verdict"], r["background"]
-            out += ["", f"{satellite}, {time}: {v['text']} ({v['reason']})",
-                    f"  Clearly above zero: {v['above']} of {v['counted']}. Clearly below: {v['below']} of {v['counted']}.",
-                    f"  Background: {number(b['low'])} to {number(b['high'])}, {b['places']} places, {b['separate']} separate."]
+            b, p = r["background"], r["primary"]
             keeps = r["strict_filter_keeps"]
-            out.append("  The strict quality filter keeps " + (MISSING if keeps is None else f"{keeps:.0%} of the city") + ".")
-            out.append(f"  Days without an image: {len(r['missing_days'])}.")
-            for x in r["results"]:
-                text = MISSING if x["value"] is None else f"{number(x['value'])}  [{number(x['low'], '')}, {number(x['high'], '')}]"
-                out.append(f"  {x['label']:<34}{text}" + (f"  ({x['problem']})" if x["problem"] else ""))
-    if results["claims"]:
-        out += ["", "Claims: " + ", ".join(f"{k} {v}" for k, v in results["claims"].items())]
+            out += ["", f"{satellite}, {time}: {r['verdict']} ({r['reason']})",
+                    f"  City minus countryside: {number(p['value'])}",
+                    f"  Ordinary countryside:   {number(b['low'])} to {number(b['high'])}  ({b['places']} places, {b['separate']} separate)"]
+            if r["verdict"] != INSUFFICIENT:
+                out.append(f"  Single years outside that range: {r['years_outside_background']} of {sum(v is not None for v in p['years'].values())}")
+                out.append("  Usual test, across years only: " + ("clearly different" if r["conventionally_clear"] else "not clearly different")
+                           + f"  [{number(p['low'], '')}, {number(p['high'], '')}]")
+            if r["sign_changes"]:
+                out.append(f"  SIGN CHANGES with: {', '.join(r['sign_changes'])}")
+            out.append("  One choice changed at a time:")
+            out += [f"    {x['label']:<24}{_result(x)}" for x in r["sensitivity"]]
+            out.append(f"  Strict filter keeps {MISSING if keeps is None else f'{keeps:.0%}'} of the city. Its effect: {_result(r['filter_effect'])}")
+            out.append(f"  Days without an image: {len(r['missing_days'])}. Impossible pixels dropped: {r['impossible_pixels_dropped']}.")
+    return "\n".join(out)
+
+
+def format_study(results: list[dict], claims: dict | None) -> str:
+    out = []
+    if len(results) > 1:
+        out.append(f"{'City':<18}" + "".join(f"{f'{sat} {time}':>30}" for sat in SATELLITES for time in ("day", "night")))
+        for r in results:
+            cells = [r["satellites"][sat][time] for sat in SATELLITES for time in ("day", "night")]
+            out.append(f"{r['city']['name']:<18}" + "".join(f"{number(c['primary']['value'])} {c['verdict']}".rjust(30) for c in cells))
+    else:
+        out.append(format_city(results[0]))
+    if claims:
+        out.append("")
+        for name, claim in claims.items():
+            out.append(f"{name}: {claim['state']}  " + ", ".join(f"{k}: {v}" for k, v in claim.items() if k != "state"))
     return "\n".join(out + ["", LIMITS])

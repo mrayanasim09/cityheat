@@ -1,7 +1,0 @@
-name = "Lahore"
-lon = 74.34
-lat = 31.55
-first_year = 2016
-last_year = 2026
-# Days seen before the rules were written (DECISIONS.md)
-excluded = [[2020-05-15, 2020-05-25]]
