@@ -24,7 +24,7 @@ This shows which areas are compared for one city, without opening any temperatur
 .venv/bin/cityheat run lahore --masks-only
 ```
 
-`cityheat run` measures all 15 cities of the study. One city uses the same satellite files, so both need about 3.7 GB of temperatures, plus up to 1 GB of maps for the full study. The tool stops before passing 2 GB; allow more with `--max-gb 5`.
+`cityheat run` measures all 15 cities of the study. One city uses the same satellite files, so both need about 2.4 GB of temperatures, plus up to 1 GB of maps for the full study. The tool stops before passing 2 GB; allow more with `--max-gb 5`.
 
 For another city, write a small file and run `cityheat run mycity.toml`:
 

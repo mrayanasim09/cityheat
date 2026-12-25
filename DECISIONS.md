@@ -120,3 +120,27 @@ Lahore was seen, so it is left out of all counts. A city counts only if neither 
 | A city was left out if any sensitivity area crossed a tile edge (draft of the same day) | Only the main city and countryside decide | It broke the entry rule in section 2 and wrongly left out Dehradun |
 | City map read at 40 m | Full 10 m | The 40 m version shows too much built-up land |
 | Claims C1, C2, C3 | H1, H2, H3 | C1 and C2 had been seen for Lahore in 2020; C3 was only two values |
+
+**25 December 2026. Milestone M2 approved by the owner.** Sections 1 to 6 are locked as they stand in commit `3bba006`.
+
+**25 December 2026. Correction, not a change of rule.** Section 1 says that the study needs about 3.7 GB of temperatures. The headers of 42 files, spread over all years, give about 2.4 GB. The first estimate came from 11 clear days, and cloudy days make smaller files. No temperature was read. Files exist for every allowed day, for both satellites.
+
+### Predictions before the run
+
+Written by the owner, without AI, and committed before any temperature is downloaded. For each city and time of day: WARMER, COOLER or CANNOT TELL. A prediction is right only if both satellites give that verdict (CANNOT TELL stands for NOT DISTINGUISHABLE). Lahore is missing because it was already seen, and Srinagar because it has no background place.
+
+| City | Day | Night |
+|---|---|---|
+| Rawalpindi-Islamabad | | |
+| Faisalabad | | |
+| Ludhiana | | |
+| Gujranwala | | |
+| Amritsar | | |
+| Jalandhar | | |
+| Chandigarh | | |
+| Dehradun | | |
+| Jammu | | |
+| Patiala | | |
+| Sialkot | | |
+| Sargodha | | |
+| Hotan | | |
