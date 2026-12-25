@@ -23,7 +23,7 @@ One patch of farmland is often warmer or cooler than the land around it, with no
 - **Height:** Copernicus DEM, 90 m.
 - **Grid:** 340 x 340 cells of 1 km, in the UTM zone of the centre point. Maps are averaged onto it. Each cell takes the MODIS pixel that holds its centre.
 - **Same day delivered twice:** use the file with the newest production time.
-- **Download limit:** 2 GB. Beyond that the tool stops and asks. The full study needs about 3.7 GB.
+- **Download limit:** 2 GB. Before passing it the tool stops; a higher limit must be given on purpose. The full study needs about 3.7 GB of temperatures and up to 1 GB of maps.
 
 ## 2. City and countryside
 
@@ -31,11 +31,11 @@ One patch of farmland is often warmer or cooler than the land around it, with no
 
 - **City:** cells at least 50% built-up *(seen)*. Cells that touch, also at corners, form a group. Use the largest group with a cell within 15 km of the centre point. If two are equal, use the nearer one.
 - **Countryside:** 10 to 30 km from the nearest city cell, under 10% built-up, under 10% water, and within 100 m of the city's median height.
-- **Limits:** at least 30 city cells and 300 countryside cells, all in one MODIS tile.
+- **Limits:** at least 30 city cells and 300 countryside cells, all in one MODIS tile. A sensitivity area (section 4) that crosses into another tile is shown as missing. It does not keep a city out.
 
 No administrative or national border is used.
 
-**Which cities.** Every city in MODIS tile h24v05 that meets the limits above. They enter by this rule, not by choice. If two cities share more than half of the smaller countryside, only the larger city stays. The list is made with maps only and committed before any temperature is opened.
+**Which cities.** Every city in MODIS tile h24v05 that meets the limits above. They enter by this rule, not by choice. If two cities share more than half of the smaller countryside, only the larger city stays. The list is made with maps only and committed before any temperature is opened. It holds 15 cities; `docs/city_list.txt` shows every candidate and why it stayed or went.
 
 ## 3. Which pixels, days and years count
 
@@ -51,7 +51,7 @@ No administrative or national border is used.
 - Year value = median of its day values.
 - Result = mean of the year values.
 - Terra and Aqua are never combined. Day and night are never combined.
-- If all year values of a result are identical, the tool stops: that is a data fault.
+- If all year values of a result are identical, the tool stops: that is a data fault. The filter effect below is the exception: it is exactly 0 when the filter drops nothing.
 
 **The conventional test**, shown for comparison: a 95% t-interval across years. The city is "conventionally clear" if the interval does not include zero. This is how a difference is often tested. It does not ask how much rural places differ.
 
@@ -85,21 +85,21 @@ In a test on rural land near Lahore on the 11 seen days, this range gave 5 to 6%
 NOT DISTINGUISHABLE means "cannot tell", not "no heat island". The range is always printed beside it, so the reader sees how large a difference would have been needed.
 
 **Known limits**
-- About 1 test in 20 is a false alarm. A study of 15 cities makes 60 tests, so expect about 3 by chance.
+- About 1 test in 20 is a false alarm. 15 cities make 60 tests, so expect about 3 by chance.
 - The test treats the city's position as one more place in the same landscape. Cities are not placed at random: many stand by rivers or on the best soil.
 - Clear-sky days only.
 
 ## 6. Three claims, written before looking
 
-Lahore was seen, so it is left out of all counts. A city counts only if neither satellite gives INSUFFICIENT DATA for that time of day.
+Lahore was seen, so it is left out of all counts. A city counts only if neither satellite gives INSUFFICIENT DATA for that time of day. The maps already show that Srinagar has no usable background place, so at most 13 cities can count.
 
 | | Claim | It fails if |
 |---|---|---|
 | H1 | **Control.** At night, at least 80% of the cities are WARMER on both satellites | Fewer |
 | H2 | By day, on each satellite, at least 75% of the cities that are conventionally clear are NOT DISTINGUISHABLE | Fewer, on either satellite |
-| H3 | At night, the filter effect is at least 1 K in at least half of the cities, on both satellites | Fewer |
+| H3 | At night, in at least half of the cities, the filter effect is at least 1 K on both satellites in the same city | Fewer |
 
-- NOT TESTED: H1 or H3 with fewer than 8 cities; H2 with fewer than 4 conventionally clear cities on either satellite.
+- NOT TESTED: H1 or H3 with fewer than 8 cities; H2 with fewer than 4 conventionally clear cities on either satellite. But if one satellite fails, H2 fails, even if the other is not tested.
 - H1 is not a discovery. Published work already reports warm nights in 90% of India's urban areas (Kumar et al. 2017). If H1 fails, suspect the tool first.
 - H2 is the main claim. It asks how often the usual test calls a difference clear when ordinary countryside shows the same. Simulated chance of holding, with assumed city effects of 0, 1, 2 and 3 K: about 83%, 69%, 29% and 4%.
 - H3 counts a city only if the filter effect exists on both satellites.
@@ -117,5 +117,6 @@ Lahore was seen, so it is left out of all counts. A city counts only if neither 
 | Verdict from 13 definitions | Verdict from the background range only | The countrysides overlapped by up to 95%, so they were almost the same vote |
 | Lowest-to-highest background range, against Lahore's countryside | t range, each place against its own countryside | False alarms depended on the size of the city |
 | Stop if 1% of one day's pixels are impossible | Drop and count; stop at 1% of a whole series | One bad pixel on a cloudy day could stop the whole run |
+| A city was left out if any sensitivity area crossed a tile edge (draft of the same day) | Only the main city and countryside decide | It broke the entry rule in section 2 and wrongly left out Dehradun |
 | City map read at 40 m | Full 10 m | The 40 m version shows too much built-up land |
 | Claims C1, C2, C3 | H1, H2, H3 | C1 and C2 had been seen for Lahore in 2020; C3 was only two values |

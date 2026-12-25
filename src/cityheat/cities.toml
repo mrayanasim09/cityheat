@@ -1,0 +1,78 @@
+# Every city of MODIS tile h24v05 that meets the rule in DECISIONS.md section 2, largest first.
+# Points come from scripts/list_cities.py (output: docs/city_list.txt). Names were added by hand.
+
+[[city]]
+name = "Lahore"
+lon = 74.32
+lat = 31.51
+seen = true  # 15 to 25 May 2020, before the rules were written
+
+[[city]]
+name = "Rawalpindi-Islamabad"
+lon = 73.06
+lat = 33.61
+
+[[city]]
+name = "Faisalabad"
+lon = 73.1
+lat = 31.43
+
+[[city]]
+name = "Ludhiana"
+lon = 75.86
+lat = 30.9
+
+[[city]]
+name = "Gujranwala"
+lon = 74.18
+lat = 32.16
+
+[[city]]
+name = "Amritsar"
+lon = 74.87
+lat = 31.64
+
+[[city]]
+name = "Jalandhar"
+lon = 75.58
+lat = 31.33
+
+[[city]]
+name = "Srinagar"
+lon = 74.81
+lat = 34.08
+
+[[city]]
+name = "Chandigarh"
+lon = 76.75
+lat = 30.71
+
+[[city]]
+name = "Dehradun"
+lon = 78.03
+lat = 30.31
+
+[[city]]
+name = "Jammu"
+lon = 74.87
+lat = 32.71
+
+[[city]]
+name = "Patiala"
+lon = 76.4
+lat = 30.34
+
+[[city]]
+name = "Sialkot"
+lon = 74.52
+lat = 32.49
+
+[[city]]
+name = "Sargodha"
+lon = 72.68
+lat = 32.07
+
+[[city]]
+name = "Hotan"
+lon = 79.92
+lat = 37.12
