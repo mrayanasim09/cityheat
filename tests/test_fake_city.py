@@ -37,13 +37,19 @@ def test_35_countryside_as_uneven_as_the_city_is_not_distinguishable():
     assert r["years_outside_background"] == 0
 
 
-def test_36_gradient_across_the_region_does_not_widen_the_range():
+def test_39_gradient_across_the_region_does_not_widen_the_range():
     """Each place is compared with its own countryside, so a steady north-south slope cancels."""
     slope = (fake.ROWS - fake.N / 2) * 0.05  # 10 K across the grid
     flat, tilted = fake.terra_day(fake.run()), fake.terra_day(fake.run(field=slope))
     width = [r["background"]["high"] - r["background"]["low"] for r in (flat, tilted)]
     assert width[1] < 0.8 and tilted["verdict"] == "WARMER"
     assert fake.CORE.sum() and abs(tilted["background"]["mean"]) < 0.1
+
+
+def test_the_city_is_never_one_of_its_own_background_places():
+    """A city 20 K warmer than everything else would stretch the range at once."""
+    b = fake.terra_day(fake.run(difference=20.0))["background"]
+    assert b["sd"] < 0.2 and abs(b["mean"]) < 0.1
 
 
 def test_years_outside_the_background_are_counted():

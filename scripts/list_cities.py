@@ -60,6 +60,24 @@ def quick_look(catalog, tile: str) -> list[tuple[float, float]]:
     return [(round(a, 2), round(b, 2)) for a, b in zip(lon, lat)]
 
 
+def choose(found: list[tuple]) -> list[tuple]:
+    """Largest first. A city stays unless it has a problem, was already found, or shares too much countryside with a larger one."""
+    kept, rows = [], []
+    for size, where, problem, city, ring, separate in sorted(found, key=lambda f: -f[0]):
+        for other_where, other_city, other_ring in kept:
+            if problem:
+                break
+            shared = 100 * len(ring & other_ring) / min(len(ring), len(other_ring))
+            if city & other_city:
+                problem = f"same city as {other_where}"
+            elif shared > s.MAX_SHARED_RING_PCT:
+                problem = f"shares {shared:.0f}% of the smaller countryside with {other_where}"
+        if not problem:
+            kept.append((where, city, ring))
+        rows.append((where, size, len(ring), separate, problem))
+    return rows
+
+
 def main(tile: str, cache: Path) -> None:
     catalog, budget = data.open_catalog(), data.Budget(2)
     found = []
@@ -77,20 +95,11 @@ def main(tile: str, cache: Path) -> None:
         area = masks.areas[0]
         pixels = grid.tile_pixels(masks.tile).ravel()
         found.append((len(area.city), where, area.problem, set(pixels[area.city]), set(pixels[area.ring]), count_separate(masks.places)))
-    kept = []
-    for size, where, problem, city, ring, separate in sorted(found, key=lambda f: -f[0]):
-        for other_where, other_city, other_ring in kept:
-            if city & other_city:
-                problem = f"same city as {other_where}"
-            elif 100 * len(ring & other_ring) > s.MAX_SHARED_RING_PCT * min(len(ring), len(other_ring)):
-                problem = f"shares {100 * len(ring & other_ring) / min(len(ring), len(other_ring)):.0f}% of the smaller countryside with {other_where}"
-            if problem:
-                break
-        if not problem:
-            kept.append((where, city, ring))
-        print(f"{'OUT  ' if problem else 'KEEP '} {where}: {size} city cells, {len(ring)} countryside, {separate} separate places"
+    chosen = choose(found)
+    for where, size, countryside, separate, problem in chosen:
+        print(f"{'OUT  ' if problem else 'KEEP '} {where}: {size} city cells, {countryside} countryside, {separate} separate places"
               + (f", {problem}" if problem else ""), flush=True)
-    print(f"{len(kept)} cities. Map data read: {budget.used / 1e9:.2f} GB")
+    print(f"{sum(not c[-1] for c in chosen)} cities. Map data read: {budget.used / 1e9:.2f} GB")
 
 
 if __name__ == "__main__":

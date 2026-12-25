@@ -63,7 +63,7 @@ def test_01_failed_download_names_the_file_and_saves_nothing(item, tmp_path):
 
 @pytest.mark.parametrize("values, left", [(np.zeros((1200, 1200), np.uint16), 7 * TILE_M), (np.zeros((600, 1200), np.uint16), 6 * TILE_M),
                                           (np.zeros((1200, 1200), np.float32), 6 * TILE_M)])
-def test_file_that_is_not_the_named_tile_stops(item, tmp_path, values, left):
+def test_10_file_that_is_not_the_named_tile_stops(item, tmp_path, values, left):
     wrong = _item(ID, item.assets | {"LST_Day_1km": write_tile(tmp_path / "wrong.tif", values, left)})
     with pytest.raises(DownloadError, match="not tile h24v05|unexpected number type"):
         data.fetch_item(wrong, tmp_path / "cache", data.Budget(2))

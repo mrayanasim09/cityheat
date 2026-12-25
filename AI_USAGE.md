@@ -4,5 +4,6 @@
 - **Tool:** Claude Code (Claude Opus 5.6).
 - **What it did:** wrote `DECISIONS.md` from a plan the owner had accepted, the code, the tests and the documents.
 - **Second version, same day:** the owner asked for a second AI agent to argue that the project was worthless. It showed that the first question was already answered in published work, that the verdict rule was weak, and that 45 of 59 deliberate errors in the code went unnoticed by the tests. The question, the rules, the city list, the claims, the code and the tests were rewritten. In its last check the agent found that the list wrongly left out Dehradun; that was fixed before the commit.
+- **Breakage test of the second version:** the tests noticed all but 3 of about 120 deliberate errors. A test was added for each of the 3, and each now fails on its error.
 - **Data opened:** maps, and temperatures for 15 to 25 May 2020 around Lahore only (already seen).
 - **What the owner did:** accepted the first plan, chose the account, name and public email, asked for the attack and told the AI to follow the plan that came out of it. Review of the new rules and code: pending.

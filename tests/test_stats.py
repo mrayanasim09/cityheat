@@ -113,3 +113,9 @@ def test_40_false_alarms_are_about_5_percent_for_small_and_large_cities(radius):
         primary = summarise("x", {y: np.full(10, values[0] + 0.01 * (y - 2019)) for y in s.YEARS})
         alarms += decide(primary, background_range(list(values[1:]), separate))[0] != NOT_DISTINGUISHABLE
     assert 0.03 <= alarms / tries <= 0.08, alarms / tries
+
+
+def test_05_missing_value_with_a_good_flag_is_missing_not_impossible():
+    """Counted as impossible, it could stop the whole run."""
+    kelvin, dropped = to_kelvin(np.array([0, 15000], np.uint16), np.array([0, 0], np.uint8))
+    assert np.isnan(kelvin[0]) and kelvin[1] == pytest.approx(300) and dropped == 0
