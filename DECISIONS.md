@@ -13,7 +13,7 @@ These rules were written on 25 December 2026 and committed before any code in th
 - **Temperature:** MODIS daily land surface temperature, collection 6.1. Terra (MOD11A1) and Aqua (MYD11A1), day and night, from Microsoft Planetary Computer.
 - **Period:** 1 May to 30 June, 2016 to 2026. The city map is from 2021, so older years would mix city growth with heat.
 - **Left out for Lahore:** 15 to 25 May 2020. If one of these days reaches the analysis, the tool stops.
-- **City map:** ESA WorldCover 2021 (v200), read at about 40 m.
+- **City map:** ESA WorldCover 2021 (v200), read at about 40 m to keep the download small. In a 20 km block around Lahore this gives a built-up share 1.6 percentage points higher than the full 10 m map (72.8% against 71.1%). The three city definitions differ by far more than that.
 - **Height:** Copernicus DEM, 90 m.
 - **Grid:** 220 x 220 cells of 1 km, in the UTM zone of the centre point. Maps are averaged onto it. MODIS uses the nearest pixel.
 - **Lahore centre point:** 31.55 N, 74.34 E.

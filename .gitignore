@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+cityheat-cache/
+results/
+.DS_Store
