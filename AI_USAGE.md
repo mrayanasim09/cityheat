@@ -18,3 +18,4 @@
 - **What it did:** checked the whole repository and fixed 8 weak points, each with a test where it could be tested. None changes a rule or a calculation. The main ones: a run says how many images it found, never replaces an earlier result, and lists what the result was made from. No temperature was read.
 - **Afterwards:** two AI reviews of these fixes found 4 more weak points in how a run starts and saves. They were fixed, each with a test.
 - **What the owner did:** read the list and approved all 8 fixes, put the run on hold, and asked for the 4 further fixes.
+- **Later the same day:** the AI wrote and ran a simulation of how likely each claim is to hold, with made-up temperatures only. The owner asked for it.
