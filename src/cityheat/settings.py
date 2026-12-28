@@ -56,6 +56,7 @@ class City:
     lon: float
     lat: float
     seen: bool = False  # looked at before the rules were written, so left out of the claims
+    land_seen: bool = False  # not measured before, but some of its city or countryside lies in the pilot square
 
     def __post_init__(self):
         # The name becomes the name of the result file

@@ -1,0 +1,30 @@
+Output of: python scripts/pilot.py   (15 to 25 May 2020, a square of 220 km around Lahore, not part of the study)
+
+Lahore minus its countryside, in kelvin. Median of the days that count.
+
+| Satellite, time | Days | Lahore | Rural places, range | Rural places, spread | Places (separate) | Strict filter only |
+|---|---|---|---|---|---|---|
+| Terra, night | 11 | +5.27 | -0.84 to +0.39 | 0.28 | 258 (16) | +3.61 |
+| Aqua, night | 10 | +5.20 | -0.63 to +0.36 | 0.23 | 258 (16) | +3.50 |
+| Terra, day | 9 | -0.29 | -3.53 to +3.22 | 1.53 | 258 (16) | -0.82 |
+| Aqua, day | 9 | +0.26 | -3.57 to +3.10 | 1.52 | 258 (16) | -0.20 |
+
+False alarms: rural places judged different from other rural places. The target is 5%.
+
+| Shape of | Cells | Rural places | Terra, night | Aqua, night | Terra, day | Aqua, day |
+|---|---|---|---|---|---|---|
+| Lahore | 456 | 265 | 23% of 43 | 2% of 43 | 0% of 43 | 0% of 43 |
+| Rawalpindi-Islamabad | 262 | 349 | 10% of 329 | 4% of 329 | 7% of 329 | 7% of 329 |
+| Faisalabad | 157 | 396 | 7% of 396 | 4% of 396 | 5% of 396 | 5% of 396 |
+| Ludhiana | 156 | 414 | 7% of 414 | 4% of 414 | 4% of 414 | 4% of 414 |
+| Gujranwala | 95 | 448 | 6% of 448 | 5% of 448 | 5% of 448 | 5% of 448 |
+| Amritsar | 81 | 491 | 7% of 491 | 5% of 491 | 4% of 491 | 3% of 491 |
+| Jalandhar | 74 | 473 | 5% of 473 | 5% of 473 | 4% of 473 | 4% of 473 |
+| Srinagar | 64 | 502 | 5% of 502 | 4% of 502 | 5% of 502 | 5% of 502 |
+| Chandigarh | 62 | 502 | 5% of 502 | 5% of 502 | 4% of 502 | 4% of 502 |
+| Dehradun | 61 | 531 | 5% of 531 | 5% of 531 | 4% of 531 | 3% of 531 |
+| Jammu | 59 | 425 | 4% of 425 | 4% of 425 | 4% of 425 | 5% of 425 |
+| Patiala | 45 | 492 | 4% of 492 | 6% of 492 | 4% of 492 | 4% of 492 |
+| Sialkot | 44 | 542 | 5% of 542 | 6% of 542 | 4% of 542 | 5% of 542 |
+| Sargodha | 43 | 552 | 5% of 552 | 6% of 552 | 5% of 552 | 4% of 552 |
+| Hotan | 35 | 523 | 6% of 523 | 5% of 523 | 5% of 523 | 5% of 523 |

@@ -4,7 +4,7 @@ import pytest
 
 from cityheat.settings import pick_cities
 from cityheat.stats import Background, Result
-from cityheat.verdict import decide, judge_claims
+from cityheat.verdict import count_by_land, decide, judge_claims
 
 RANGE = Background(100, 20, 0.0, 0.4, -0.9, 0.9)
 
@@ -23,8 +23,8 @@ def test_missing_result_or_background():
     assert decide(_result(3.0), Background(40, 9)) == ("INSUFFICIENT DATA", "only 9 separate background places, need 10")
 
 
-def _city(night=("WARMER", "WARMER"), day=("NOT DISTINGUISHABLE", "NOT DISTINGUISHABLE"), clear=(True, True), effect=(1.5, 1.5), seen=False):
-    return {"city": {"name": "x", "seen": seen}, "satellites": {
+def _city(night=("WARMER", "WARMER"), day=("NOT DISTINGUISHABLE", "NOT DISTINGUISHABLE"), clear=(True, True), effect=(1.5, 1.5), seen=False, land_seen=False):
+    return {"city": {"name": "x", "seen": seen, "land_seen": land_seen}, "satellites": {
         sat: {"night": {"verdict": night[i], "conventionally_clear": True, "filter_effect": {"value": effect[i]}},
               "day": {"verdict": day[i], "conventionally_clear": clear[i], "filter_effect": {"value": 0.0}}}
         for i, sat in enumerate(("Terra", "Aqua"))}}
@@ -75,3 +75,18 @@ def test_too_few_cities_is_not_tested():
 
 def test_only_lahore_is_marked_as_seen():
     assert [c.name for c in pick_cities([]) if c.seen] == ["Lahore"]
+
+
+def test_cities_whose_land_was_seen_are_counted_apart():
+    failing = _city(night=("COOLER",) * 2, land_seen=True)
+    lahore = _city(seen=True)
+    cities = [_city()] * 6 + [failing] * 7 + [lahore]
+    found = count_by_land(cities)
+    assert found["land never seen"]["H1"] == {"cities": 6, "warmer_on_both": 6}
+    assert found["land seen in the pilot"]["H1"] == {"cities": 7, "warmer_on_both": 0}
+    assert "state" not in str(found) and judge_claims(cities)["H1"]["cities"] == 13
+
+
+def test_the_seven_cities_whose_land_was_seen():
+    names = [c.name for c in pick_cities([]) if c.land_seen]
+    assert sorted(names) == ["Amritsar", "Faisalabad", "Gujranwala", "Jalandhar", "Jammu", "Ludhiana", "Sialkot"]

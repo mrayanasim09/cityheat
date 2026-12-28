@@ -50,7 +50,7 @@ def format_city(result: dict) -> str:
     return "\n".join(out)
 
 
-def format_study(results: list[dict], claims: dict | None) -> str:
+def format_study(results: list[dict], claims: dict | None, by_land: dict | None = None) -> str:
     out = []
     if len(results) > 1:
         out.append(f"{'City':<18}" + "".join(f"{f'{sat} {time}':>30}" for sat in SATELLITES for time in ("day", "night")))
@@ -65,4 +65,7 @@ def format_study(results: list[dict], claims: dict | None) -> str:
         out.append("")
         for name, claim in claims.items():
             out.append(f"{name}: {claim['state']}  " + ", ".join(f"{k}: {v}" for k, v in claim.items() if k != "state"))
+    for group, counts in (by_land or {}).items():
+        out += ["", f"Counts for cities with {group} (for information only):"]
+        out += [f"  {name}  " + ", ".join(f"{k}: {v}" for k, v in claim.items()) for name, claim in counts.items()]
     return "\n".join(out + ["", LIMITS])

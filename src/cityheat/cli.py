@@ -17,7 +17,7 @@ from .analysis import Site, analyse, describe_masks
 from .grid import Grid
 from .report import format_masks, format_study
 from .settings import YEARS, City, pick_cities, season_days
-from .verdict import SATELLITES, judge_claims
+from .verdict import SATELLITES, count_by_land, judge_claims
 
 
 def code_commit(file: Path = Path(__file__)) -> str | None:
@@ -61,11 +61,13 @@ def run(args: argparse.Namespace) -> None:
     try:
         with file:
             images, results, claims = _measure(args, cities)
-            file.write(json.dumps({"made_from": made_from | {"images": images}, "cities": results, "claims": claims}, indent=1, allow_nan=False) + "\n")
+            by_land = count_by_land(results) if claims else None
+            file.write(json.dumps({"made_from": made_from | {"images": images}, "cities": results, "claims": claims, "claims_by_land": by_land},
+                                  indent=1, allow_nan=False) + "\n")
     except BaseException:  # also Ctrl-C: an empty file would block the next run
         path.unlink()
         raise
-    print(format_study(results, claims))
+    print(format_study(results, claims, by_land))
     print(f"\nSaved {path}")
 
 

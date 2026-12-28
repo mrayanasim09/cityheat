@@ -38,6 +38,17 @@ def _usable(cities: list[dict], time: str) -> list[dict]:
     return [p for p in pairs if all(r["verdict"] != INSUFFICIENT for r in p.values())]
 
 
+def count_by_land(cities: list[dict]) -> dict:
+    """The counts behind the claims, apart for cities whose land was and was not seen in the pilot. For information only."""
+    groups = {"land seen in the pilot": True, "land never seen": False}
+    return {name: {k: _without_state(v) for k, v in judge_claims([c for c in cities if c["city"]["land_seen"] == seen]).items()}
+            for name, seen in groups.items()}
+
+
+def _without_state(claim: dict) -> dict:
+    return {k: _without_state(v) if isinstance(v, dict) else v for k, v in claim.items() if k != "state"}
+
+
 def judge_claims(cities: list[dict]) -> dict:
     night, day = _usable(cities, "night"), _usable(cities, "day")
 

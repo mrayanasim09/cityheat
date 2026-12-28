@@ -1,5 +1,6 @@
 # Every city of MODIS tile h24v05 that meets the rule in DECISIONS.md section 2, largest first.
 # Points come from scripts/list_cities.py (output: docs/city_list.txt). Names were added by hand.
+# land_seen: some of its city or countryside lies in the 220 km square of the pilot (scripts/pilot.py).
 
 [[city]]
 name = "Lahore"
@@ -16,26 +17,31 @@ lat = 33.61
 name = "Faisalabad"
 lon = 73.1
 lat = 31.43
+land_seen = true
 
 [[city]]
 name = "Ludhiana"
 lon = 75.86
 lat = 30.9
+land_seen = true
 
 [[city]]
 name = "Gujranwala"
 lon = 74.18
 lat = 32.16
+land_seen = true
 
 [[city]]
 name = "Amritsar"
 lon = 74.87
 lat = 31.64
+land_seen = true
 
 [[city]]
 name = "Jalandhar"
 lon = 75.58
 lat = 31.33
+land_seen = true
 
 [[city]]
 name = "Srinagar"
@@ -56,6 +62,7 @@ lat = 30.31
 name = "Jammu"
 lon = 74.87
 lat = 32.71
+land_seen = true
 
 [[city]]
 name = "Patiala"
@@ -66,6 +73,7 @@ lat = 30.34
 name = "Sialkot"
 lon = 74.52
 lat = 32.49
+land_seen = true
 
 [[city]]
 name = "Sargodha"
