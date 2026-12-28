@@ -128,8 +128,8 @@ def main() -> None:
 
     print("Output of: python scripts/pilot.py   (15 to 25 May 2020, a square of 220 km around Lahore, not part of the study)\n")
     print("Lahore minus its countryside, in kelvin. Median of the days that count.\n")
-    print("| Satellite, time | Days | Lahore | Rural places, range | Rural places, spread | Places (separate) | Strict filter only |")
-    print("|---" * 7 + "|")
+    print("| Satellite, time | Days | Lahore | Rural places, range | Rural places, spread | Places (separate) | Strict filter only | City pixels it keeps |")
+    print("|---" * 8 + "|")
     first_place, n_places = len(site.masks.areas), len(site.masks.places)
     for time in reversed(TIMES):
         for sat in SATELLITES:
@@ -139,7 +139,7 @@ def main() -> None:
             b = background_range(list(places[np.isfinite(places)]), count_separate(used))
             assert days.shape[1] == first_place + n_places + 2  # areas, places, strict filter, filter effect
             print(f"| {sat}, {time} | {np.isfinite(days[:, 0]).sum()} | {np.nanmedian(days[:, 0]):+.2f} | {b.low:+.2f} to {b.high:+.2f} | "
-                  f"{b.sd:.2f} | {b.places} ({b.separate}) | {np.nanmedian(days[:, -2]):+.2f} |")
+                  f"{b.sd:.2f} | {b.places} ({b.separate}) | {np.nanmedian(days[:, -2]):+.2f} | {np.median(site.series[sat, time].strict_shares):.0%} |")
 
     print("\nFalse alarms: rural places judged different from other rural places. The target is 5%.\n")
     print("| Shape of | Cells | Rural places | " + " | ".join(f"{sat}, {time}" for time in reversed(TIMES) for sat in SATELLITES) + " |")

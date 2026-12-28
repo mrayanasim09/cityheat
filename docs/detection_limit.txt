@@ -1,0 +1,17 @@
+Output of: python scripts/detection_limit.py   (made-up temperatures only, 4000 runs for each line)
+
+By night, rural spread 0.27 K. Percent of cities called WARMER for each true effect:
+
+| Separate places | Limit, middle (95% of cases) | 0.25 K | 0.5 K | 0.75 K | 1 K | 1.5 K | 2 K |
+|---|---|---|---|---|---|---|---|
+| 11 | 0.6 K (0.3 to 0.9) | 12 | 35 | 67 | 89 | 100 | 100 |
+| 61 | 0.5 K (0.4 to 0.7) | 13 | 42 | 76 | 95 | 100 | 100 |
+| 232 | 0.5 K (0.5 to 0.6) | 14 | 46 | 80 | 96 | 100 | 100 |
+
+By day, rural spread 1.65 K. Percent of cities called WARMER for each true effect:
+
+| Separate places | Limit, middle (95% of cases) | 1 K | 2 K | 3 K | 4 K | 5 K | 6 K |
+|---|---|---|---|---|---|---|---|
+| 11 | 3.7 K (1.9 to 5.7) | 7 | 17 | 34 | 56 | 74 | 88 |
+| 61 | 3.3 K (2.6 to 4.0) | 8 | 21 | 41 | 64 | 83 | 95 |
+| 232 | 3.3 K (2.9 to 3.6) | 9 | 22 | 45 | 68 | 86 | 95 |
