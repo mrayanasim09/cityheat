@@ -184,16 +184,50 @@ def test_command_from_start_to_finish(world, small, tmp_path, monkeypatch, capsy
     assert "found 140 of 832 satellite images" in text
 
 
-def test_whole_study_judges_the_claims(tmp_path, monkeypatch, capsys):
+def _study(monkeypatch, found: int = 832):
+    """The whole study with made-up cities, maps and temperatures."""
     monkeypatch.setattr(cli, "pick_cities", lambda names: [fake.CITY] * 9)
     monkeypatch.setattr(cli, "Grid", lambda lon, lat: fake.GRID)
     monkeypatch.setattr(cli, "analyse", lambda sites, images: analyse(sites[:1], images) * len(sites))  # nine equal cities, worked out once
     monkeypatch.setattr(data, "open_catalog", lambda: None)
     monkeypatch.setattr(data, "load_maps", lambda *_: fake.maps())
-    monkeypatch.setattr(data, "find_images", lambda *_: [])
+    monkeypatch.setattr(data, "find_images", lambda *_: [SimpleNamespace(id=str(i)) for i in range(found)])
     monkeypatch.setattr(data, "load_images", lambda *_: fake.images(series=fake.ALL, days=10))
+
+
+def test_whole_study_judges_the_claims(tmp_path, monkeypatch, capsys):
+    _study(monkeypatch)
     assert cli.main(["run", "--out", str(tmp_path)]) == 0
     claims = json.loads((tmp_path / "study.json").read_text())["claims"]
     assert claims["H1"] == {"cities": 9, "warmer_on_both": 9, "state": "HELD"}
     assert claims["H2"]["Aqua"]["conventionally_clear"] == 9 and claims["H2"]["state"] == "FAILED"  # the city really is warmer
     assert claims["H3"]["state"] == "FAILED" and "H1: HELD" in capsys.readouterr().out
+
+
+def test_04_whole_study_stops_when_an_image_is_missing(tmp_path, monkeypatch, capsys):
+    _study(monkeypatch, found=831)
+    monkeypatch.setattr(data, "load_images", lambda *_: pytest.fail("temperatures were opened"))
+    assert cli.main(["run", "--out", str(tmp_path)]) == 1
+    assert "831 of 832" in capsys.readouterr().err and not list(tmp_path.iterdir())  # nothing left to block the next run
+
+
+def test_code_version_is_read_before_the_work(tmp_path, monkeypatch):
+    _study(monkeypatch)
+    commit = ["A"]
+    monkeypatch.setattr(cli, "code_commit", lambda: commit[0])
+    monkeypatch.setattr(data, "open_catalog", lambda: commit.__setitem__(0, "B"))  # someone commits during the run
+    assert cli.main(["run", "--out", str(tmp_path)]) == 0
+    assert json.loads((tmp_path / "study.json").read_text())["made_from"]["code_commit"] == "A"
+
+
+def test_second_run_at_the_same_time_stops(tmp_path, monkeypatch, capsys):
+    _study(monkeypatch)
+    codes = []
+
+    def second_run():
+        monkeypatch.setattr(data, "open_catalog", lambda: pytest.fail("the second run went on"))
+        codes.append(cli.main(["run", "--out", str(tmp_path)]))
+    monkeypatch.setattr(data, "open_catalog", second_run)
+    assert cli.main(["run", "--out", str(tmp_path)]) == 0
+    assert codes == [1] and "already exists" in capsys.readouterr().err
+    assert json.loads((tmp_path / "study.json").read_text())["claims"]

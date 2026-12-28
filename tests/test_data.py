@@ -155,6 +155,15 @@ def test_first_result_is_never_overwritten(tmp_path, monkeypatch, capsys):
     assert "already exists" in capsys.readouterr().err and (tmp_path / "study.json").read_text() == "first"
 
 
+@pytest.mark.parametrize("kind", ["file", "read-only folder"])
+def test_bad_output_folder_stops_at_the_start(tmp_path, monkeypatch, capsys, kind):
+    monkeypatch.setattr(data, "open_catalog", lambda: pytest.fail("the run went on"))
+    out = tmp_path / "out"
+    out.write_text("notes") if kind == "file" else out.mkdir(mode=0o500)
+    assert cli.main(["run", "--out", str(out)]) == 1
+    assert "Cannot write" in capsys.readouterr().err
+
+
 def test_commit_of_the_code(tmp_path):
     def git(*args):
         return subprocess.run(["git", "-C", tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.com", *args], check=True, capture_output=True, text=True).stdout.strip()

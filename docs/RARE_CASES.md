@@ -8,7 +8,7 @@ Each row is an automatic test, and most test names hold the row number. "Stop" m
 | 1 | Download or search fails or times out | Stop, name the file, save nothing | M2 |
 | 2 | Satellite item has an empty date | Use the date in its ID | M2 |
 | 3 | Same day delivered twice, or two versions | Keep the newest, count once | M2 |
-| 4 | A day is missing | Counted as missing, listed | M2 |
+| 4 | A day is missing | One city: counted as missing, listed. The whole study: stop before any temperature is opened | M2 |
 | 5 | Fill value 0 | Never becomes 0 K or -273 °C, also through the real file reader | M2 |
 | 6 | Scale factor skipped | Stop | M2 |
 | 7* | Map settings changed but old saved maps exist | Old maps not reused. Saved temperatures are raw whole tiles, so settings cannot make them old | M2 |
