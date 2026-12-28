@@ -6,7 +6,7 @@ One city, one satellite, one time of day. The range comes from the package's own
 - rural places differ by 0.27 K at night and 1.65 K by day, as in scripts/claims_sensitivity.py;
 - the city has the same landscape luck as a rural place, plus its true effect;
 - the background places are independent of each other. The number of separate places is that of real cities: the lowest,
-  the middle and the highest in docs/city_list.txt among the 13 cities that can count.
+  the middle and the highest in docs/city_list.txt among the 12 cities that can count.
 """
 
 import numpy as np
@@ -14,7 +14,7 @@ import numpy as np
 from cityheat.stats import background_range
 
 SPREADS = {"night": 0.27, "day": 1.65}
-SEPARATE = (11, 61, 232)
+SEPARATE = (11, 48, 147)
 EFFECTS = {"night": (0.25, 0.5, 0.75, 1, 1.5, 2), "day": (1, 2, 3, 4, 5, 6)}
 RUNS = 4000
 

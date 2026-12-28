@@ -1,4 +1,4 @@
-Output of: python scripts/list_cities.py h24v05   (25 December 2026, maps only)
+Output of: python scripts/list_cities.py h24v05   (29 December 2026, maps only; separate places need land like the city's)
 
 OUT   lon = 71.47, lat = 30.2: City and countryside cross 2 satellite tiles (h24v05, h24v06). Not supported yet.
 OUT   lon = 77.29, lat = 30.14: City and countryside cross 2 satellite tiles (h24v05, h24v06). Not supported yet.
@@ -7,30 +7,30 @@ OUT   lon = 74.94, lat = 30.21: City and countryside cross 2 satellite tiles (h2
 OUT   lon = 78.55, lat = 39.79: City and countryside cross 3 satellite tiles (h23v05, h24v04, h24v05). Not supported yet.
 OUT   lon = 70.64, lat = 30.05: City and countryside cross 2 satellite tiles (h24v05, h24v06). Not supported yet.
 KEEP  lon = 74.32, lat = 31.51: 456 city cells, 4151 countryside, 17 separate places
-KEEP  lon = 73.06, lat = 33.61: 262 city cells, 1832 countryside, 13 separate places
-KEEP  lon = 73.1, lat = 31.43: 157 city cells, 2844 countryside, 48 separate places
-KEEP  lon = 75.86, lat = 30.9: 156 city cells, 2809 countryside, 32 separate places
-KEEP  lon = 74.18, lat = 32.16: 95 city cells, 2946 countryside, 79 separate places
-KEEP  lon = 74.87, lat = 31.64: 81 city cells, 2886 countryside, 112 separate places
-KEEP  lon = 75.58, lat = 31.33: 74 city cells, 2662 countryside, 100 separate places
+KEEP  lon = 73.06, lat = 33.61: 262 city cells, 1832 countryside, 11 separate places
+KEEP  lon = 73.1, lat = 31.43: 157 city cells, 2844 countryside, 47 separate places
+KEEP  lon = 75.86, lat = 30.9: 156 city cells, 2809 countryside, 28 separate places
+KEEP  lon = 74.18, lat = 32.16: 95 city cells, 2946 countryside, 68 separate places
+KEEP  lon = 74.87, lat = 31.64: 81 city cells, 2886 countryside, 109 separate places
+KEEP  lon = 75.58, lat = 31.33: 74 city cells, 2662 countryside, 74 separate places
 KEEP  lon = 74.81, lat = 34.08: 64 city cells, 674 countryside, 0 separate places
-KEEP  lon = 76.75, lat = 30.71: 62 city cells, 1817 countryside, 52 separate places
-OUT   lon = 76.84, lat = 30.68: 62 city cells, 1818 countryside, 53 separate places, same city as lon = 76.75, lat = 30.71
-KEEP  lon = 78.03, lat = 30.31: 61 city cells, 591 countryside, 11 separate places
-KEEP  lon = 74.87, lat = 32.71: 59 city cells, 1675 countryside, 56 separate places
-KEEP  lon = 76.4, lat = 30.34: 45 city cells, 2695 countryside, 61 separate places
-KEEP  lon = 74.52, lat = 32.49: 44 city cells, 2426 countryside, 134 separate places
-KEEP  lon = 72.68, lat = 32.07: 43 city cells, 2607 countryside, 207 separate places
-KEEP  lon = 79.92, lat = 37.12: 35 city cells, 1823 countryside, 232 separate places
-OUT   lon = 72.76, lat = 33.77: 29 city cells, 1292 countryside, 83 separate places, only 29 city cells, need 30
+KEEP  lon = 76.75, lat = 30.71: 62 city cells, 1817 countryside, 39 separate places
+OUT   lon = 76.84, lat = 30.68: 62 city cells, 1818 countryside, 40 separate places, same city as lon = 76.75, lat = 30.71
+KEEP  lon = 78.03, lat = 30.31: 61 city cells, 591 countryside, 0 separate places
+KEEP  lon = 74.87, lat = 32.71: 59 city cells, 1675 countryside, 38 separate places
+KEEP  lon = 76.4, lat = 30.34: 45 city cells, 2695 countryside, 48 separate places
+KEEP  lon = 74.52, lat = 32.49: 44 city cells, 2426 countryside, 109 separate places
+KEEP  lon = 72.68, lat = 32.07: 43 city cells, 2607 countryside, 147 separate places
+KEEP  lon = 79.92, lat = 37.12: 35 city cells, 1823 countryside, 55 separate places
+OUT   lon = 72.76, lat = 33.77: 29 city cells, 1292 countryside, 71 separate places, only 29 city cells, need 30
 OUT   lon = 74.0, lat = 31.71: 28 city cells, 2476 countryside, 242 separate places, only 28 city cells, need 30
 OUT   lon = 73.1, lat = 30.67: 25 city cells, 2493 countryside, 216 separate places, only 25 city cells, need 30
-OUT   lon = 77.25, lat = 38.41: 25 city cells, 2560 countryside, 288 separate places, only 25 city cells, need 30
-OUT   lon = 72.33, lat = 31.27: 25 city cells, 2528 countryside, 339 separate places, only 25 city cells, need 30
-OUT   lon = 74.07, lat = 32.57: 24 city cells, 2210 countryside, 285 separate places, only 24 city cells, need 30
-OUT   lon = 73.23, lat = 34.17: 24 city cells, 430 countryside, 56 separate places, only 24 city cells, need 30
-OUT   lon = 76.78, lat = 30.37: 21 city cells, 2296 countryside, 156 separate places, only 21 city cells, need 30
-OUT   lon = 75.91, lat = 31.53: 18 city cells, 1607 countryside, 213 separate places, only 18 city cells, need 30
-OUT   lon = 77.43, lat = 37.87: 13 city cells, 1715 countryside, 376 separate places, only 13 city cells, need 30
+OUT   lon = 77.25, lat = 38.41: 25 city cells, 2560 countryside, 80 separate places, only 25 city cells, need 30
+OUT   lon = 72.33, lat = 31.27: 25 city cells, 2528 countryside, 159 separate places, only 25 city cells, need 30
+OUT   lon = 74.07, lat = 32.57: 24 city cells, 2210 countryside, 204 separate places, only 24 city cells, need 30
+OUT   lon = 73.23, lat = 34.17: 24 city cells, 430 countryside, 0 separate places, only 24 city cells, need 30
+OUT   lon = 76.78, lat = 30.37: 21 city cells, 2296 countryside, 112 separate places, only 21 city cells, need 30
+OUT   lon = 75.91, lat = 31.53: 18 city cells, 1607 countryside, 125 separate places, only 18 city cells, need 30
+OUT   lon = 77.43, lat = 37.87: 13 city cells, 1715 countryside, 54 separate places, only 13 city cells, need 30
 OUT   lon = 74.62, lat = 30.94: 9 city cells, 2387 countryside, 442 separate places, only 9 city cells, need 30
 15 cities. Map data read: 0.00 GB (saved by an earlier run, which read 1.11 GB)

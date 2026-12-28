@@ -3,7 +3,7 @@
 Usage: python scripts/claims_sensitivity.py > docs/claims_sensitivity.txt
 
 Every verdict and claim comes from the package's own code. These are the assumptions, all in kelvin:
-- 13 cities, each with the number of separate background places in docs/city_list.txt.
+- 12 cities, each with the number of separate background places in docs/city_list.txt.
 - One value for each of the 7 years. Cloud, missing days and missing cities are not simulated.
 - Rural places differ by PLACE_SD: 0.27 at night and 1.65 by day, as seen on 11 days near Lahore. Seven years
   and other landscapes may differ, so larger and smaller spreads are tried too.
@@ -23,7 +23,7 @@ from cityheat import settings as s
 from cityheat.stats import Result, background_range, summarise
 from cityheat.verdict import NOT_TESTED, SATELLITES, HELD, decide, judge_claims
 
-SEPARATE_PLACES = (13, 48, 32, 79, 112, 100, 52, 11, 56, 61, 134, 207, 232)  # docs/city_list.txt, without Lahore and Srinagar
+SEPARATE_PLACES = (11, 47, 28, 68, 109, 74, 39, 38, 48, 109, 147, 55)  # docs/city_list.txt, without Lahore and cities with fewer than 10
 RUNS = 1000
 EFFECTS = (0.0, 0.5, 1.0, 1.5, 2.0, 3.0)
 CITY_SD, YEAR_SD = 0.7, 0.4
