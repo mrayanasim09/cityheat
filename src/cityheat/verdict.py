@@ -1,4 +1,4 @@
-"""One verdict for each satellite and time of day (section 5), and the three claims (section 6)."""
+"""One verdict for each satellite and time of day (section 5), and the check and three claims (sections 6 and 7)."""
 
 from . import settings as s
 from .stats import Background, Result
@@ -7,7 +7,7 @@ INSUFFICIENT = "INSUFFICIENT DATA"
 NOT_DISTINGUISHABLE = "NOT DISTINGUISHABLE"
 WARMER = "WARMER"
 COOLER = "COOLER"
-HELD, FAILED, NOT_TESTED = "HELD", "FAILED", "NOT TESTED"
+HELD, FAILED, NOT_TESTED, NOT_INTERPRETED = "HELD", "FAILED", "NOT TESTED", "NOT INTERPRETED"
 SATELLITES = ("Terra", "Aqua")
 
 
@@ -52,6 +52,10 @@ def _without_state(claim: dict) -> dict:
 def judge_claims(cities: list[dict]) -> dict:
     night, day = _usable(cities, "night"), _usable(cities, "day")
 
+    positive = sum(all(r["primary"]["value"] > 0 for r in p.values()) for p in night)
+    check = {"cities": len(night), "above_0_on_both": positive,
+             "state": _enough(positive, len(night), s.CHECK_MIN_PCT) if len(night) >= s.MIN_CITIES else NOT_TESTED}
+
     warm = sum(all(r["verdict"] == WARMER for r in p.values()) for p in night)
     h1 = {"cities": len(night), "warmer_on_both": warm,
           "state": _enough(warm, len(night), s.H1_MIN_PCT) if len(night) >= s.MIN_CITIES else NOT_TESTED}
@@ -69,4 +73,7 @@ def judge_claims(cities: list[dict]) -> dict:
     large = sum(min(e) >= s.H3_MIN_KELVIN for e in effects)
     h3 = {"cities": len(effects), "effect_of_1_K_on_both": large,
           "state": _enough(large, len(effects), s.H3_MIN_PCT) if len(effects) >= s.MIN_CITIES else NOT_TESTED}
-    return {"H1": h1, "H2": h2, "H3": h3}
+    if check["state"] != HELD:
+        for claim in (h2, *(h2[sat] for sat in SATELLITES), h3):
+            claim["state"] = NOT_INTERPRETED
+    return {"CHECK": check, "H1": h1, "H2": h2, "H3": h3}

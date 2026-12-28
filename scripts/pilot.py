@@ -9,7 +9,7 @@ It is not part of the study. It uses the study's own masks, filters and backgrou
 - one value from 11 days: the median of the day values. The limits of 10 days and 6 years cannot apply.
 
 False alarms: the shape of each study city is put at rural places in the same square. Each place in turn plays a city
-without any effect and is judged against the places within 100 km that do not overlap it. No city but Lahore is measured.
+without any effect and is judged against the places within 100 km that do not overlap it and have similar land. No city but Lahore is measured.
 """
 
 import sys
@@ -25,7 +25,7 @@ from cityheat import CityHeatError, data
 from cityheat import settings as s
 from cityheat.analysis import QC_MISSING, TIMES, Image, Site
 from cityheat.grid import Grid
-from cityheat.masks import Area, Maps, count_separate, find_city, find_places
+from cityheat.masks import Area, Maps, count_separate, find_city, find_places, land_of, similar_land
 from cityheat.settings import City
 from cityheat.stats import background_range, cell_table, mean_if_covered, to_kelvin
 from cityheat.verdict import SATELLITES
@@ -78,14 +78,15 @@ def place_values(kelvins: list[np.ndarray], places: list[Area]) -> np.ndarray:
     return out
 
 
-def false_alarms(places: list[Area], values: np.ndarray, width: int) -> tuple[int, int]:
+def false_alarms(places: list[Area], values: np.ndarray, width: int, lands: np.ndarray) -> tuple[int, int]:
     """How many places fall outside the range of the others, and how many could be judged."""
     middles = np.array([(np.mean(p.city // width), np.mean(p.city % width)) for p in places])
     cells = [set(p.city.tolist()) for p in places]
     alarms = judged = 0
     for i in np.flatnonzero(np.isfinite(values)):
         km = np.hypot(*(middles - middles[i]).T)
-        others = [j for j in np.argsort(km, kind="stable") if km[j] <= s.PLACE_MAX_KM and np.isfinite(values[j]) and cells[i].isdisjoint(cells[j])]
+        similar = similar_land(lands, lands[i])
+        others = [j for j in np.argsort(km, kind="stable") if km[j] <= s.PLACE_MAX_KM and similar[j] and np.isfinite(values[j]) and cells[i].isdisjoint(cells[j])]
         if not others:
             continue
         background = background_range(list(values[others]), count_separate([places[j] for j in others]))
@@ -108,10 +109,11 @@ def shape_row(city: City, maps: Maps, kelvins: dict) -> str:
     grid = Grid(city.lon, city.lat)
     shape = to_middle(find_city(data.load_maps(None, grid, CACHE, None), grid, s.MIN_CITY_SHARE), SQUARE.n)
     places = find_places(maps, shape, SQUARE.tile_pixels(TILE) >= 0)
+    lands = np.array([land_of(maps, p) for p in places])
     line = f"| {city.name} | {shape.sum()} | {len(places)} |"
     for time in reversed(TIMES):
         for sat in SATELLITES:
-            alarms, judged = false_alarms(places, place_values(kelvins[sat, time], places), SQUARE.n) if places else (0, 0)
+            alarms, judged = false_alarms(places, place_values(kelvins[sat, time], places), SQUARE.n, lands) if places else (0, 0)
             line += f" {100 * alarms / judged:.0f}% of {judged} |" if judged else " too few places |"
     return line
 

@@ -38,9 +38,9 @@ def test_place_value_is_the_median_day_and_missing_without_data():
 
 def test_false_alarms_finds_the_one_place_that_stands_out():
     values = np.random.default_rng(3).uniform(-0.1, 0.1, len(PLACES))
-    assert pilot.false_alarms(PLACES, values, fake.N) == (0, len(PLACES))
+    assert pilot.false_alarms(PLACES, values, fake.N, np.zeros((len(PLACES), 2))) == (0, len(PLACES))
     values[len(PLACES) // 2] = 5
-    assert pilot.false_alarms(PLACES, values, fake.N) == (1, len(PLACES))
+    assert pilot.false_alarms(PLACES, values, fake.N, np.zeros((len(PLACES), 2))) == (1, len(PLACES))
 
 
 def test_shape_keeps_its_form_when_moved():

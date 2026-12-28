@@ -10,7 +10,7 @@ from cityheat import CityHeatError
 from cityheat import settings as s
 from cityheat.analysis import Site
 from cityheat.grid import EARTH_R, TILE_M, Grid
-from cityheat.masks import Area, _area, build_masks, count_separate, find_city, find_places, find_ring, split_directions
+from cityheat.masks import Area, _area, build_masks, count_separate, find_city, find_places, find_ring, land_of, similar_land, split_directions
 
 LAND = fake.maps()
 MID = fake.N // 2
@@ -248,3 +248,18 @@ def test_separate_places_are_counted_nearest_first():
     nothing = np.array([], int)
     places = [Area("", np.array(c), nothing) for c in ([1, 2], [2, 3], [3, 4], [5, 6])]
     assert count_separate(places) == 3
+
+
+@pytest.mark.parametrize("height, crop, same", [(300, 0.7, True), (301, 0.9, False), (99, 0.9, False), (200, 0.6, False), (200, 1.0, True)])
+def test_places_need_land_like_the_city(height, crop, same):
+    """The fake city lies at 200 m in countryside with 90% cropland. The south has other land."""
+    south = fake.ROWS > MID + 20
+    land = dataclasses.replace(LAND, height=np.where(south, float(height), 200.0), crop=np.where(south, crop, LAND.crop))
+    labels = {p.label for p in build_masks(land, fake.GRID).places}
+    assert "-50 km, +0 km" in labels and ("+50 km, +0 km" in labels) == same
+
+
+def test_place_without_height_data_is_not_similar():
+    nowhere = land_of(dataclasses.replace(LAND, height=np.full(LAND.height.shape, np.nan)), Area("", np.array([1]), np.array([2])))
+    assert not similar_land(np.array([nowhere]), np.array([200.0, 0.9])).any()
+    assert not similar_land(np.array([[200.0, 0.9]]), nowhere).any() and similar_land(np.array([]), nowhere).size == 0

@@ -35,7 +35,7 @@ class Area:
 class Masks:
     tile: str
     areas: list[Area]  # first is primary
-    places: list[Area]  # nearest first
+    places: list[Area]  # nearest first, only those with land like the city's
     height_removed_pct: float  # share of the primary countryside removed by the height rule
 
 
@@ -115,6 +115,21 @@ def find_places(maps: Maps, city: np.ndarray, in_tile: np.ndarray) -> list[Area]
     return places
 
 
+def land_of(maps: Maps, area: Area) -> np.ndarray:
+    """Median height of the city or place, and mean cropland share of its countryside."""
+    heights = maps.height.ravel()[area.city]
+    known = heights[np.isfinite(heights)]
+    if not known.size or not area.ring.size:
+        return np.array([np.nan, np.nan])
+    return np.array([np.median(known), maps.crop.ravel()[area.ring].mean()])
+
+
+def similar_land(lands: np.ndarray, reference: np.ndarray) -> np.ndarray:
+    """Which places have land like the reference: height within 100 m, cropland within 20 points."""
+    height, crop = np.abs(np.reshape(lands, (-1, 2)) - reference).T
+    return (height <= s.MAX_HEIGHT_DIFF_M) & (crop <= s.MAX_CROP_DIFF + 1e-9)
+
+
 def count_separate(places: list[Area]) -> int:
     """How many places do not overlap, taken in order."""
     taken: set[int] = set()
@@ -161,4 +176,6 @@ def build_masks(maps: Maps, grid: Grid) -> Masks:
     areas = [replace(a, problem=a.problem or (None if in_tile.ravel()[np.r_[a.city, a.ring]].all() else "crosses into another satellite tile"))
              for a in areas]
     removed = 100 * (1 - ring.sum() / before_height.sum()) if before_height.any() else 0.0
-    return Masks(tile, areas, find_places(maps, city, in_tile), float(removed))
+    places = find_places(maps, city, in_tile)
+    similar = similar_land(np.array([land_of(maps, p) for p in places]), land_of(maps, areas[0]))
+    return Masks(tile, areas, [p for p, ok in zip(places, similar) if ok], float(removed))

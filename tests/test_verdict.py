@@ -23,9 +23,9 @@ def test_missing_result_or_background():
     assert decide(_result(3.0), Background(40, 9)) == ("INSUFFICIENT DATA", "only 9 separate background places, need 10")
 
 
-def _city(night=("WARMER", "WARMER"), day=("NOT DISTINGUISHABLE", "NOT DISTINGUISHABLE"), clear=(True, True), effect=(1.5, 1.5), seen=False, land_seen=False):
+def _city(night=("WARMER", "WARMER"), day=("NOT DISTINGUISHABLE", "NOT DISTINGUISHABLE"), clear=(True, True), effect=(1.5, 1.5), seen=False, land_seen=False, night_values=(2.0, 2.0)):
     return {"city": {"name": "x", "seen": seen, "land_seen": land_seen}, "satellites": {
-        sat: {"night": {"verdict": night[i], "conventionally_clear": True, "filter_effect": {"value": effect[i]}},
+        sat: {"night": {"verdict": night[i], "primary": {"value": night_values[i]}, "conventionally_clear": True, "filter_effect": {"value": effect[i]}},
               "day": {"verdict": day[i], "conventionally_clear": clear[i], "filter_effect": {"value": 0.0}}}
         for i, sat in enumerate(("Terra", "Aqua"))}}
 
@@ -35,7 +35,7 @@ def _states(cities):
 
 
 def test_all_claims_hold():
-    assert _states([_city()] * 10) == {"H1": "HELD", "H2": "HELD", "H3": "HELD"}
+    assert _states([_city()] * 10) == {"CHECK": "HELD", "H1": "HELD", "H2": "HELD", "H3": "HELD"}
 
 
 @pytest.mark.parametrize("bad, state", [(2, "HELD"), (3, "FAILED")])
@@ -69,7 +69,8 @@ def test_seen_and_insufficient_cities_are_not_counted():
 
 
 def test_too_few_cities_is_not_tested():
-    assert _states([_city()] * 7) == {"H1": "NOT TESTED", "H2": "HELD", "H3": "NOT TESTED"}
+    # Without a check at night, H2 and H3 are not interpreted either (rule of 29 December 2026)
+    assert _states([_city()] * 7) == {"CHECK": "NOT TESTED", "H1": "NOT TESTED", "H2": "NOT INTERPRETED", "H3": "NOT INTERPRETED"}
     assert _states([_city()] * 7 + [_city(effect=(None, 2.0))])["H3"] == "NOT TESTED"
 
 
@@ -90,3 +91,13 @@ def test_cities_whose_land_was_seen_are_counted_apart():
 def test_the_seven_cities_whose_land_was_seen():
     names = [c.name for c in pick_cities([]) if c.land_seen]
     assert sorted(names) == ["Amritsar", "Faisalabad", "Gujranwala", "Jalandhar", "Jammu", "Ludhiana", "Sialkot"]
+
+
+@pytest.mark.parametrize("bad, check, others", [(2, "HELD", "HELD"), (3, "FAILED", "NOT INTERPRETED")])
+def test_check_at_night_comes_before_h2_and_h3(bad, check, others):
+    """A city fails the check if it is not above 0 on one of the satellites. H1 is judged as before."""
+    cold = _city(night_values=(2.0, 0.0))
+    found = judge_claims([_city()] * (10 - bad) + [cold] * bad)
+    assert found["CHECK"] == {"cities": 10, "above_0_on_both": 10 - bad, "state": check}
+    assert found["H1"]["state"] == "HELD" and found["H2"]["state"] == found["H2"]["Terra"]["state"] == found["H3"]["state"] == others
+    assert found["H3"]["effect_of_1_K_on_both"] == 10  # the counts stay visible
