@@ -127,20 +127,20 @@ Lahore was seen, so it is left out of all counts. A city counts only if neither 
 
 ### Predictions before the run
 
-Written by the owner, without AI, and committed before any temperature is downloaded. For each city and time of day: WARMER, COOLER or CANNOT TELL. A prediction is right only if both satellites give that verdict (CANNOT TELL stands for NOT DISTINGUISHABLE). Lahore is missing because it was already seen, and Srinagar because it has no background place.
+Written by the owner, without AI, and committed before any temperature is downloaded. Each city is compared with the farmland 10 to 30 km around that same city, never with another city. For each city and time of day, one of: WARMER (the city's surface is warmer than that farmland, by more than ordinary countryside shows), COOLER (the same, but cooler) or CANNOT TELL (the difference is too small to stand out). A prediction is right only if both satellites give that verdict (CANNOT TELL stands for NOT DISTINGUISHABLE). Lahore is missing because it was already seen, and Srinagar because it has no background place. The confidence column is the owner's and is not scored. A first draft of the table, never committed, compared the cities with Lahore by mistake, so the owner redid it on 28 December 2026.
 
-| City | Day | Night |
-|---|---|---|
-| Rawalpindi-Islamabad | | |
-| Faisalabad | | |
-| Ludhiana | | |
-| Gujranwala | | |
-| Amritsar | | |
-| Jalandhar | | |
-| Chandigarh | | |
-| Dehradun | | |
-| Jammu | | |
-| Patiala | | |
-| Sialkot | | |
-| Sargodha | | |
-| Hotan | | |
+| City, against its own farmland | Day | Night | Confidence (day / night) |
+|---|---|---|---|
+| Rawalpindi-Islamabad | COOLER | WARMER | Low / Low |
+| Faisalabad | CANNOT TELL | WARMER | Low / High |
+| Ludhiana | CANNOT TELL | WARMER | Low / High |
+| Gujranwala | CANNOT TELL | WARMER | Low / High |
+| Amritsar | CANNOT TELL | WARMER | Low / High |
+| Jalandhar | CANNOT TELL | WARMER | Low / High |
+| Chandigarh | CANNOT TELL | WARMER | Low / Medium |
+| Dehradun | WARMER | WARMER | Medium / Medium |
+| Jammu | CANNOT TELL | WARMER | Low / High (was Medium) |
+| Patiala | CANNOT TELL | WARMER | Low / High |
+| Sialkot | CANNOT TELL | WARMER | Low / High |
+| Sargodha | CANNOT TELL | WARMER | Low / Medium |
+| Hotan | WARMER | WARMER | Medium (was High) / Low |

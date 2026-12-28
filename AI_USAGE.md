@@ -11,3 +11,4 @@
 ## M3, preparation, 25 December 2026
 - **Tool:** Claude Code (Claude Opus 5.6).
 - **What it did:** checked names and headers of the files for the run, corrected the download size, and prepared an empty table for the owner's predictions. No temperature was read.
+- **What the owner did:** wrote the 13 predictions, by the owner's own statement without AI. The AI only copied them into the table.
