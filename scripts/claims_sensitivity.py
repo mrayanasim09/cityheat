@@ -65,6 +65,12 @@ def chances(job: tuple[str, float, dict]) -> str:
     return f"{100 * states.count(HELD) / RUNS:.0f}" + (f" (not tested {n})" if (n := round(100 * states.count(NOT_TESTED) / RUNS)) else "")
 
 
+def clear_without_a_city(place_sd: float, year_sd: float) -> float:
+    """Percent of places without any city that the usual test across years calls clearly different."""
+    rng = np.random.default_rng(20261229)
+    return 100 * np.mean([result(rng, rng.normal(0, place_sd), year_sd).clear for _ in range(4000)])
+
+
 ROWS = [
     ("H1", "main case", {}),
     ("H1", "rural spread 0.5 instead of 0.27", {"night_sd": 0.5}),
@@ -72,6 +78,8 @@ ROWS = [
     ("H1", "cities differ by 1.2 instead of 0.7", {"city_sd": 1.2}),
     ("H2", "main case", {}),
     ("H2", "rural spread 1.0 instead of 1.65", {"day_sd": 1.0}),
+    ("H2", "cities differ by 1.5 instead of 0.7", {"city_sd": 1.5}),
+    ("H2", "cities differ by 2.5", {"city_sd": 2.5}),
     ("H2", "years differ by 1.0 instead of 0.4", {"year_sd": 1.0}),
     ("H3", "main case", {}),
     ("H3", "cities differ by 1.2 instead of 0.7", {"city_sd": 1.2}),
@@ -89,6 +97,11 @@ def main() -> None:
     for i, (claim, name, _) in enumerate(ROWS):
         print(f"| {claim} | {name} | " + " | ".join(cells[i * len(EFFECTS): (i + 1) * len(EFFECTS)]) + " |")
     print("\nThe effect is the average city effect for H1 (night) and H2 (day), and the average filter effect for H3.")
+    print("Negative effects give the same chances for H2, because WARMER and COOLER count alike.")
+    print("\nPlaces with no city that the usual test across years calls clearly different:\n")
+    print("| Rural spread | Years differ by | Percent called clear |\n|---|---|---|")
+    for place_sd, year_sd in ((DAY_SD, YEAR_SD), (DAY_SD, 1.0), (1.0, YEAR_SD), (NIGHT_SD, YEAR_SD)):
+        print(f"| {place_sd} K | {year_sd} K | {clear_without_a_city(place_sd, year_sd):.0f} |")
 
 
 if __name__ == "__main__":

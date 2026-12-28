@@ -35,6 +35,7 @@ def test_35_countryside_as_uneven_as_the_city_is_not_distinguishable():
     assert r["primary"]["value"] == pytest.approx(2, abs=0.05)
     assert r["conventionally_clear"] and r["verdict"] == "NOT DISTINGUISHABLE"
     assert r["years_outside_background"] == 0
+    assert r["places_conventionally_clear"] > 0.5 * r["background"]["places"]
 
 
 def test_39_gradient_across_the_region_does_not_widen_the_range():
@@ -50,6 +51,18 @@ def test_the_city_is_never_one_of_its_own_background_places():
     """A city 20 K warmer than everything else would stretch the range at once."""
     b = fake.terra_day(fake.run(difference=20.0))["background"]
     assert b["sd"] < 0.2 and abs(b["mean"]) < 0.1
+
+
+def test_even_countryside_has_few_places_called_clear():
+    r = fake.terra_day(fake.run())
+    assert 0 <= r["places_conventionally_clear"] < 0.2 * r["background"]["places"]
+
+
+def test_may_and_june_are_also_given_apart():
+    """The fake images are all from May."""
+    only = {x["label"]: x for x in fake.terra_day(fake.run())["sensitivity"]}
+    assert only["May only"]["value"] == pytest.approx(2, abs=0.02) and sum(only["May only"]["days"].values()) == 12 * 7
+    assert only["June only"]["value"] is None and sum(only["June only"]["days"].values()) == 0
 
 
 def test_years_outside_the_background_are_counted():

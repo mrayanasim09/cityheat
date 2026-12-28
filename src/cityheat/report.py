@@ -26,6 +26,11 @@ def not_explained(r: dict) -> str:
     return f"{number(r['primary']['value'] - r['background']['high'])} to {number(r['primary']['value'] - r['background']['low'])}"
 
 
+def clear_places(r: dict) -> str:
+    total = r["background"]["places"]
+    return f"{r['places_conventionally_clear']} of {total} ({r['places_conventionally_clear'] / total:.0%})" if total else MISSING
+
+
 def format_masks(city: dict, masks: dict) -> str:
     lines = [f"{city['name']}, tile {masks['tile']}", f"{'Areas (1 km cells)':<26}{'city':>8}{'countryside':>13}"]
     for a in masks["areas"]:
@@ -44,6 +49,8 @@ def format_city(result: dict) -> str:
             out += ["", f"{satellite}, {time}: {r['verdict']} ({r['reason']})",
                     f"  City minus countryside: {number(p['value'])}",
                     f"  Ordinary countryside:   {number(b['low'])} to {number(b['high'])}  ({b['places']} places, {b['separate']} separate)"]
+            if b["places"]:
+                out.append(f"  Usual test calls {r['places_conventionally_clear']} of these {b['places']} places without a city clearly different")
             if r["verdict"] != INSUFFICIENT:
                 out.append(f"  Not explained by ordinary countryside: {not_explained(r)}")
                 out.append(f"  Single years outside that range: {r['years_outside_background']} of {sum(v is not None for v in p['years'].values())}")
@@ -68,6 +75,9 @@ def format_study(results: list[dict], claims: dict | None, by_land: dict | None 
         out.append("\nNot explained by ordinary countryside:")
         for r in results:
             out.append(f"{r['city']['name']:<18}" + "".join(not_explained(r["satellites"][sat][time]).rjust(30) for sat in SATELLITES for time in ("day", "night")))
+        out.append("\nPlaces without a city that the usual test calls clearly different:")
+        for r in results:
+            out.append(f"{r['city']['name']:<18}" + "".join(clear_places(r["satellites"][sat][time]).rjust(30) for sat in SATELLITES for time in ("day", "night")))
         out.append("")
         missing = {f"{sat} {time}": max(len(r["satellites"][sat][time]["missing_days"]) for r in results) for sat in SATELLITES for time in ("day", "night")}
         out.append("Most days without an image in any city: " + ", ".join(f"{k} {n}" for k, n in missing.items()))

@@ -5,7 +5,7 @@ import copy
 from cityheat.report import format_city, format_study
 
 R = {"verdict": "WARMER", "reason": "more", "primary": {"label": "primary", "value": 2.0, "low": 1.0, "high": 3.0, "years": {2016: 1.9, 2017: None}, "days": {}, "problem": None},
-     "conventionally_clear": True, "background": {"places": 40, "separate": 12, "mean": 0.1, "sd": 0.3, "low": -0.6, "high": 0.8}, "years_outside_background": 1,
+     "conventionally_clear": True, "places_conventionally_clear": 30, "background": {"places": 40, "separate": 12, "mean": 0.1, "sd": 0.3, "low": -0.6, "high": 0.8}, "years_outside_background": 1,
      "sensitivity": [{"label": "countryside north", "value": -0.4, "low": -0.9, "high": 0.1, "problem": None}, {"label": "strict filter", "value": None, "problem": "only 2 usable years, need 6"}],
      "sign_changes": ["countryside north"], "filter_effect": {"value": 1.5, "low": 1.2, "high": 1.8, "problem": None}, "strict_filter_keeps": 0.25,
      "impossible_pixels_dropped": 3, "missing_days": ["2016-05-01"]}
@@ -21,7 +21,7 @@ def _city(name="Town"):
 def test_one_city():
     lines = [x.strip() for x in format_city(_city()).splitlines()]
     for line in ("Terra, day: WARMER (more)", "City minus countryside: +2.00 K", "Ordinary countryside:   -0.60 K to +0.80 K  (40 places, 12 separate)",
-                 "Not explained by ordinary countryside: +1.20 K to +2.60 K", "Single years outside that range: 1 of 1", "Usual test, across years only: clearly different  [+1.00, +3.00]", "SIGN CHANGES with: countryside north",
+                 "Not explained by ordinary countryside: +1.20 K to +2.60 K", "Usual test calls 30 of these 40 places without a city clearly different", "Single years outside that range: 1 of 1", "Usual test, across years only: clearly different  [+1.00, +3.00]", "SIGN CHANGES with: countryside north",
                  "countryside north       -0.40 K  [-0.90, +0.10]", "strict filter           missing  (only 2 usable years, need 6)",
                  "Strict filter keeps 25% of the city. Its effect: +1.50 K  [+1.20, +1.80]", "Days without an image: 1. Impossible pixels dropped: 3.",
                  "The height rule removed 7% of the countryside.", "Background places: 322, of which 17 do not overlap."):
@@ -48,6 +48,13 @@ def test_study_table_keeps_satellites_and_times_apart():
     assert row.index("+0.00 K") < row.index("+1.00 K") < row.index("+2.00 K") < row.index("+3.00 K")
     assert "Most days without an image in any city: Terra day 1, Terra night 1, Aqua day 1, Aqua night 7" in text
     assert "H1: NOT TESTED  cities: 2" in text and "cannot tell" in text and "not air temperature" in text
+
+
+def test_clear_places_are_given_for_every_city():
+    city = _city("No places")
+    city["satellites"]["Terra"]["day"]["background"]["places"] = 0
+    row = format_study([city, _city()], None).split("the usual test calls clearly different:\n")[1].splitlines()[0]
+    assert row.split()[2] == "missing" and row.endswith("30 of 40 (75%)")
 
 
 def test_size_is_missing_when_there_is_no_verdict():

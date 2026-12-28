@@ -76,24 +76,27 @@ class _Series:
         if np.isfinite(values[0]):
             self.strict_shares.append(float(np.isfinite(strict[site.masks.areas[0].city]).mean()))
 
-    def _column(self, i: int) -> dict[int, np.ndarray]:
-        return {y: np.array([v[i] for d, v in self.days.items() if d.year == y]) for y in s.YEARS}
+    def _column(self, i: int, months: tuple[int, ...] = (5, 6)) -> dict[int, np.ndarray]:
+        return {y: np.array([v[i] for d, v in self.days.items() if d.year == y and d.month in months]) for y in s.YEARS}
 
-    def background(self) -> Background:
-        values, used = [], []
+    def background(self) -> tuple[Background, int]:
+        """The range, and how many places the simple test across years calls clearly different."""
+        values, used, clear = [], [], 0
         for i, place in enumerate(self.site.masks.places, start=len(self.site.masks.areas)):
             result = summarise(f"place {place.label}", self._column(i))
             if result.value is not None:
                 values.append(result.value)
                 used.append(place)
-        return background_range(values, count_separate(used))
+                clear += result.clear
+        return background_range(values, count_separate(used)), clear
 
     def report(self, name: str) -> dict:
         check_impossible(name, self.impossible, self.valid)
         primary, *others = [summarise(a.label, self._column(i), a.problem) for i, a in enumerate(self.site.masks.areas)]
+        others += [summarise(f"{name} only", self._column(0, (month,)), primary.problem) for month, name in ((5, "May"), (6, "June"))]
         others.append(summarise("strict filter", self._column(-2), primary.problem))
         effect = summarise("filter effect", self._column(-1), primary.problem, may_be_equal=True)
-        background = self.background()
+        background, clear_places = self.background()
         verdict, reason = decide(primary, background)
         return {
             "verdict": verdict,
@@ -101,6 +104,7 @@ class _Series:
             "primary": asdict(primary),
             "conventionally_clear": primary.clear,
             "background": asdict(background),
+            "places_conventionally_clear": clear_places,
             "years_outside_background": _years_outside(primary, background),
             "sensitivity": [asdict(r) for r in others],
             "sign_changes": [r.label for r in others if r.value is not None and primary.value is not None and r.value * primary.value < 0],

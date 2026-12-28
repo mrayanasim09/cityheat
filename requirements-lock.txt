@@ -1,0 +1,1 @@
+# Exact library versions used for the study (Python 3.12, macOS). Install: pip install -r requirements-lock.txt, then pip install -e . --no-deps

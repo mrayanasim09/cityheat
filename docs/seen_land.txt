@@ -1,0 +1,19 @@
+Output of: python scripts/seen_land.py   (maps only; the square of 220 km around Lahore that was seen in the pilot)
+
+| City | City cells seen | Countryside cells seen | Background places that touch seen land |
+|---|---|---|---|
+| Lahore | 100% | 100% | 322 of 322 |
+| Rawalpindi-Islamabad | 0% | 0% | 0 of 166 |
+| Faisalabad | 0% | 39% | 180 of 309 |
+| Ludhiana | 0% | 2% | 53 of 133 |
+| Gujranwala | 100% | 100% | 332 of 364 |
+| Amritsar | 100% | 100% | 441 of 462 |
+| Jalandhar | 0% | 40% | 195 of 312 |
+| Srinagar | 0% | 0% | 0 of 0 |
+| Chandigarh | 0% | 0% | 0 of 143 |
+| Dehradun | 0% | 0% | 0 of 32 |
+| Jammu | 0% | 39% | 180 of 214 |
+| Patiala | 0% | 0% | 0 of 170 |
+| Sialkot | 100% | 60% | 295 of 371 |
+| Sargodha | 0% | 0% | 102 of 555 |
+| Hotan | 0% | 0% | 0 of 729 |
