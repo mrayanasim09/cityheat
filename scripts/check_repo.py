@@ -14,14 +14,17 @@ def git(*args: str, repo: str, data: bytes | None = None) -> bytes:
 
 def problems(repo: str = ".") -> list[str]:
     found = []
+    # Names come from the log: rev-list gives only one name for files with equal content. -m also shows files added in a merge.
+    paths = git("log", "--all", "-m", "--name-only", "--format=", "-z", repo=repo).decode().split("\0")
+    for path in sorted({p.strip("\n") for p in paths}):
+        name = path.rpartition("/")[2].lower()
+        if name.endswith(FORBIDDEN) or name.startswith(".env"):
+            found.append(f"{path}: this file type must not be public")
     for line in git("rev-list", "--objects", "--all", repo=repo).decode().splitlines():
         sha, _, path = line.partition(" ")
         if not path or git("cat-file", "-t", sha, repo=repo).strip() != b"blob":
             continue
         content = git("cat-file", "blob", sha, repo=repo)
-        name = path.rpartition("/")[2].lower()
-        if name.endswith(FORBIDDEN) or name.startswith(".env"):
-            found.append(f"{path}: this file type must not be public")
         if len(content) > MAX_BYTES:
             found.append(f"{path}: {len(content) / 1e6:.1f} MB, limit is 1 MB")
         if PRIVATE_PATH in content:

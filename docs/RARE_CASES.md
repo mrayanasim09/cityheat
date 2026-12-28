@@ -65,4 +65,4 @@ Each row is an automatic test, and most test names hold the row number. "Stop" m
 | 42 | Missing value in a table | Printed as "missing", never 0 | M2 |
 | 43 | Text says "air temperature" or "felt" about a result | Check fails | M4 |
 | 44 | Run twice | Same numbers | M2 |
-| 45 | `.gpkg`, a path on a private computer or a file over 1 MB is committed | Check fails before push | M2 |
+| 45 | A private file type (such as `.gpkg`, `.pdf`, `.env` or `.key`), a path on a private computer or a file over 1 MB is committed | Check fails before push | M2 |
