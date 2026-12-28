@@ -2,12 +2,12 @@ Output of: python scripts/pilot.py   (15 to 25 May 2020, a square of 220 km arou
 
 Lahore minus its countryside, in kelvin. Median of the days that count.
 
-| Satellite, time | Days | Lahore | Rural places, range | Rural places, spread | Places (separate) | Strict filter only |
-|---|---|---|---|---|---|---|
-| Terra, night | 11 | +5.27 | -0.84 to +0.39 | 0.28 | 258 (16) | +3.61 |
-| Aqua, night | 10 | +5.20 | -0.63 to +0.36 | 0.23 | 258 (16) | +3.50 |
-| Terra, day | 9 | -0.29 | -3.53 to +3.22 | 1.53 | 258 (16) | -0.82 |
-| Aqua, day | 9 | +0.26 | -3.57 to +3.10 | 1.52 | 258 (16) | -0.20 |
+| Satellite, time | Days | Lahore | Rural places, range | Rural places, spread | Places (separate) | Strict filter only | City pixels it keeps |
+|---|---|---|---|---|---|---|---|
+| Terra, night | 11 | +5.27 | -0.84 to +0.39 | 0.28 | 258 (16) | +3.61 | 20% |
+| Aqua, night | 10 | +5.20 | -0.63 to +0.36 | 0.23 | 258 (16) | +3.50 | 17% |
+| Terra, day | 9 | -0.29 | -3.53 to +3.22 | 1.53 | 258 (16) | -0.82 | 17% |
+| Aqua, day | 9 | +0.26 | -3.57 to +3.10 | 1.52 | 258 (16) | -0.20 | 19% |
 
 False alarms: rural places judged different from other rural places. The target is 5%.
 

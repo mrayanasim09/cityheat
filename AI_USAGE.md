@@ -24,3 +24,5 @@
 - **Tool:** Claude Code (Claude Opus 5.6), with four AI helpers that read official web pages.
 - **What it did:** looked up the rules of PCI Registered Reports, Zenodo and JOSS, reviewed how the code is organised, and wrote the contribution guide, the change log and the citation file. No code changed and no temperature was read.
 - **What the owner did:** asked for the plan and the review.
+- **Later the same day:** the AI saved the pilot calculation as a script and ran it on the 11 days already seen, corrected two statements about the pilot in `DECISIONS.md`, simulated how large a difference must be to stand out (made-up temperatures only), and added two things to the report: the size of the effect that each verdict leaves possible, and separate counts for cities whose land was and was not seen. No verdict or claim rule changed.
+- **What the owner did:** agreed to the pilot script and asked for these weak points to be made stronger. Has not yet checked the changes.
