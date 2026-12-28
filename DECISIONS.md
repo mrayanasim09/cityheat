@@ -145,6 +145,20 @@ Lahore was seen, so it is left out of all counts. A city counts only if neither 
 - *May only and June only.* The result is also given for each month, with the same rules for days and years. Rice fields in Punjab are flooded from about the middle of June, on dates that changed between years, so the countryside may change within the season.
 - *More cases for H2* in `scripts/claims_sensitivity.py`: city effects that differ more between cities (1.5 and 2.5 K). The simulation also gives the share of places without a city that the conventional test calls clear, under the assumed spreads.
 
+**29 December 2026. TWO CHANGES OF RULE, approved by the owner before any study temperature was opened.** Both came from a strict AI review of the plan paper. The evidence is from maps and made-up temperatures only. This entry was committed before the code that uses it.
+
+1. **Background places must have land like the city's (changes section 5).** A place is used only if, in addition to the rules of section 5:
+   - its median height is within 100 m of the city's median height;
+   - the mean cropland share of its countryside is within 20 percentage points of that of the city's countryside.
+
+   *Why:* the old rule compared each place with its own height only. The test treats the city as one more place in the same landscape, and for two cities that was not true. Dehradun lies at 639 m, and none of its places is within 100 m of that. Its countryside is 6% cropland, but the middle value for its places is 72%. Hotan is an oasis with 39% cropland around it, and the middle value for its places is 10%. The limit of 100 m is the one already used for the countryside. The limit of 20 points is a judgement.
+
+   *What it does:* counted on the maps, Dehradun keeps 0 separate places and will get INSUFFICIENT DATA, so at most 12 cities can count and not 13. All others keep at least 11 of the 10 that are needed. The owner's prediction for Dehradun stays in the table and cannot be scored.
+
+2. **A check comes before the claims (changes section 6).** CHECK: at night, city minus countryside is above 0 on both satellites in at least 80% of the cities that count at night. It needs at least 8 cities, like H1. If the check fails or cannot be tested, H2 and H3 are NOT INTERPRETED, whatever their counts. The counts are still reported.
+
+   *Why:* H1 was meant to show that the tool works, but it also fails when the countryside is uneven, even with a perfect tool. Published studies found a positive difference at night in most Indian cities, so the sign is the better test of the tool. H1 stays as a claim, with the same limit.
+
 ### Predictions before the run
 
 Written by the owner, without AI, and committed before any temperature is downloaded. Each city is compared with the farmland 10 to 30 km around that same city, never with another city. For each city and time of day, one of: WARMER (the city's surface is warmer than that farmland, by more than ordinary countryside shows), COOLER (the same, but cooler) or CANNOT TELL (the difference is too small to stand out). A prediction is right only if both satellites give that verdict (CANNOT TELL stands for NOT DISTINGUISHABLE). Lahore is missing because it was already seen, and Srinagar because it has no background place. The confidence column is the owner's and is not scored. A first draft of the table, never committed, compared the cities with Lahore by mistake, so the owner redid it on 28 December 2026.
