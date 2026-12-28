@@ -19,3 +19,8 @@
 - **Afterwards:** two AI reviews of these fixes found 4 more weak points in how a run starts and saves. They were fixed, each with a test.
 - **What the owner did:** read the list and approved all 8 fixes, put the run on hold, and asked for the 4 further fixes.
 - **Later the same day:** the AI wrote and ran a simulation of how likely each claim is to hold, with made-up temperatures only. The owner asked for it.
+
+## M3, preparation, 29 December 2026
+- **Tool:** Claude Code (Claude Opus 5.6), with four AI helpers that read official web pages.
+- **What it did:** looked up the rules of PCI Registered Reports, Zenodo and JOSS, reviewed how the code is organised, and wrote the contribution guide, the change log and the citation file. No code changed and no temperature was read.
+- **What the owner did:** asked for the plan and the review.

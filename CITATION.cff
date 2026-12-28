@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+title: "cityheat: is a city's heat island bigger than what ordinary countryside shows?"
+type: software
+authors:
+  - given-names: Muhmmad Rayan
+    family-names: Asim
+repository-code: https://github.com/mrayanasim09/cityheat
+license: MIT
+keywords:
+  - surface urban heat island
+  - land surface temperature
+  - MODIS
+  - remote sensing

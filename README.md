@@ -68,6 +68,6 @@ It replaces an older, private project: a Landsat study of Lahore, entered in the
 
 MODIS land surface temperature (NASA), ESA WorldCover 2021 (CC BY 4.0, © ESA WorldCover project / contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium) and Copernicus DEM GLO-90 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA), all through Microsoft Planetary Computer.
 
-## Licence and AI use
+## Questions, licence and AI use
 
-MIT licence. AI tools helped to write the code; see [AI_USAGE.md](AI_USAGE.md).
+To report a problem or suggest a change, see [CONTRIBUTING.md](CONTRIBUTING.md). MIT licence. AI tools helped to write the code; see [AI_USAGE.md](AI_USAGE.md).
