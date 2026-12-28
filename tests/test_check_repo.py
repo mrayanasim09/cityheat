@@ -13,6 +13,11 @@ spec.loader.exec_module(check_repo)
 @pytest.mark.parametrize("name, content, bad", [
     ("ok.txt", b"fine", False),
     ("border.gpkg", b"x", True),
+    ("BORDER.GPKG", b"x", True),
+    (".env.local", b"x", True),
+    ("server.pem", b"x", True),
+    ("server.key", b"x", True),
+    ("report.pdf", b"x", True),
     ("notes.md", b"see " + check_repo.PRIVATE_PATH + b"someone/file", True),
     ("big.bin", bytes(1_000_001), True),
 ])

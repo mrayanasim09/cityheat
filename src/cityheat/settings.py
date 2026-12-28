@@ -58,6 +58,9 @@ class City:
     seen: bool = False  # looked at before the rules were written, so left out of the claims
 
     def __post_init__(self):
+        # The name becomes the name of the result file
+        if not isinstance(self.name, str) or not self.name.strip() or not self.name.isprintable() or set(self.name) & set("/\\:"):
+            raise CityHeatError(f"City name {self.name!r} must be text without / \\ or :")
         if not (-180 <= self.lon <= 180 and -80 <= self.lat <= 80):
             raise CityHeatError(f"{self.name}: lon {self.lon}, lat {self.lat} is not a usable point")
 

@@ -2,19 +2,48 @@
 
 import argparse
 import json
+import platform
+import subprocess
 import sys
+from datetime import date
+from importlib.metadata import version
 from pathlib import Path
+
+import rasterio
 
 from . import CityHeatError, __version__, data
 from .analysis import Site, analyse, describe_masks
 from .grid import Grid
 from .report import format_masks, format_study
-from .settings import pick_cities
-from .verdict import judge_claims
+from .settings import YEARS, pick_cities, season_days
+from .verdict import SATELLITES, judge_claims
+
+
+def code_commit(file: Path = Path(__file__)) -> str | None:
+    """The git commit of this code, with -dirty if it was changed since. None if the code is not in git."""
+    def git(*command: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", file.parent, *command], capture_output=True, text=True)
+    try:
+        if git("ls-files", "--error-unmatch", file.name).returncode:
+            return None
+        return git("describe", "--always", "--exclude=*", "--abbrev=40", "--dirty").stdout.strip() or None
+    except FileNotFoundError:  # git is not installed
+        return None
+
+
+def _made_from(images: list) -> dict:
+    """What someone else needs to repeat the run."""
+    versions = {name: version(name) for name in ("numpy", "scipy", "rasterio")}
+    return {"date": date.today().isoformat(), "code_commit": code_commit(),
+            "versions": {"python": platform.python_version(), "gdal": rasterio.__gdal_version__, **versions},
+            "images": [item.id for item in images]}
 
 
 def run(args: argparse.Namespace) -> None:
     cities = pick_cities(args.city)
+    path = args.out / ("study.json" if not args.city else f"{'-'.join(c.name.lower().replace(' ', '-') for c in cities)}.json")
+    if path.exists() and not args.masks_only:
+        raise CityHeatError(f"{path} already exists. Move it, or choose another folder with --out.")
     budget = data.Budget(args.max_gb)
     catalog = data.open_catalog()
     sites = []
@@ -26,14 +55,16 @@ def run(args: argparse.Namespace) -> None:
             print(format_masks({"name": city.name}, describe_masks(site.masks)) + "\n")
     if args.masks_only:
         return
-    results = []
+    results, used = [], []
+    expected = len(SATELLITES) * sum(len(season_days(year)) for year in YEARS)
     for tile in sorted({site.masks.tile for site in sites}):
-        images = data.load_images(data.find_images(catalog, tile), args.cache, budget)
-        results += analyse([site for site in sites if site.masks.tile == tile], images)
+        items = data.find_images(catalog, tile)
+        print(f"Tile {tile}: found {len(items)} of {expected} satellite images", flush=True)
+        used += items
+        results += analyse([site for site in sites if site.masks.tile == tile], data.load_images(items, args.cache, budget))
     claims = None if args.city else judge_claims(results)
     args.out.mkdir(parents=True, exist_ok=True)
-    path = args.out / ("study.json" if not args.city else f"{'-'.join(c.name.lower().replace(' ', '-') for c in cities)}.json")
-    path.write_text(json.dumps({"cities": results, "claims": claims}, indent=1, allow_nan=False) + "\n", encoding="utf-8")
+    path.write_text(json.dumps({"made_from": _made_from(used), "cities": results, "claims": claims}, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     print(format_study(results, claims))
     print(f"\nSaved {path}")
 

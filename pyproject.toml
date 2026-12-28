@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cityheat"
-version = "0.0.2"
+dynamic = ["version"]
 description = "Is a city's heat island bigger than what ordinary countryside shows?"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -15,6 +15,9 @@ dependencies = ["numpy", "scipy", "rasterio", "pystac-client", "planetary-comput
 
 [project.scripts]
 cityheat = "cityheat.cli:main"
+
+[tool.hatch.version]
+path = "src/cityheat/__init__.py"
 
 [dependency-groups]
 dev = ["pytest"]

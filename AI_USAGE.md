@@ -12,3 +12,8 @@
 - **Tool:** Claude Code (Claude Opus 5.6).
 - **What it did:** checked names and headers of the files for the run, corrected the download size, and prepared an empty table for the owner's predictions. No temperature was read.
 - **What the owner did:** wrote the 13 predictions, by the owner's own statement without AI. The AI only copied them into the table.
+
+## M3, preparation, 28 December 2026
+- **Tool:** Claude Code (Claude Opus 5.6).
+- **What it did:** checked the whole repository and fixed 8 weak points, each with a test where it could be tested. None changes a rule or a calculation. The main ones: a run says how many images it found, never replaces an earlier result, and lists what the result was made from. No temperature was read.
+- **What the owner did:** read the list and approved all 8 fixes.

@@ -1,5 +1,6 @@
 """Downloads, with small local files instead of the internet."""
 
+import subprocess
 from datetime import date, timedelta
 from types import SimpleNamespace
 
@@ -52,6 +53,25 @@ def test_saved_files_are_used_again(item, tmp_path):
     list(data.load_images([item], tmp_path, data.Budget(2)))
     budget = data.Budget(0)
     assert len(list(data.load_images([item], tmp_path, budget))) == 2 and budget.used == 0
+
+
+@pytest.mark.parametrize("damage", [lambda b: b"", lambda b: b"PK\x03\x04 broken", lambda b: b[:len(b) // 2], lambda b: b[:200] + b"xxxx" + b[204:]])
+def test_damaged_saved_image_is_named(item, tmp_path, damage):
+    list(data.load_images([item], tmp_path, data.Budget(2)))
+    path = data.image_path(tmp_path, item)
+    path.write_bytes(damage(path.read_bytes()))
+    with pytest.raises(CityHeatError, match=rf"{ID}.npz.*Delete it"):
+        list(data.load_images([item], tmp_path, data.Budget(2)))
+
+
+def test_damaged_saved_map_is_named(tmp_path):
+    for lon in range(70, 80):
+        for lat in range(27, 37):
+            path = data.map_path(tmp_path, lon, lat)
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"broken")
+    with pytest.raises(CityHeatError, match="npz.*Delete it"):
+        data.load_maps(None, fake.GRID, tmp_path, data.Budget(2))
 
 
 def test_01_failed_download_names_the_file_and_saves_nothing(item, tmp_path):
@@ -127,6 +147,30 @@ def test_08_limit_of_the_command_line_is_2_gb(monkeypatch):
     assert cli.main(["run", "lahore"]) == 1 and seen == [2.0]
 
 
+def test_first_result_is_never_overwritten(tmp_path, monkeypatch, capsys):
+    """The study runs once. A second run must stop before it downloads anything."""
+    monkeypatch.setattr(data, "open_catalog", lambda: pytest.fail("the run went on"))
+    (tmp_path / "study.json").write_text("first")
+    assert cli.main(["run", "--out", str(tmp_path)]) == 1
+    assert "already exists" in capsys.readouterr().err and (tmp_path / "study.json").read_text() == "first"
+
+
+def test_commit_of_the_code(tmp_path):
+    def git(*args):
+        return subprocess.run(["git", "-C", tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.com", *args], check=True, capture_output=True, text=True).stdout.strip()
+    code = tmp_path / "code.py"
+    code.write_text("a")
+    assert cli.code_commit(code) is None  # no git
+    git("init")
+    assert cli.code_commit(code) is None  # installed inside someone else's project
+    git("add", "-A")
+    git("commit", "-m", "add")
+    git("tag", "v1")
+    assert cli.code_commit(code) == git("rev-parse", "HEAD")
+    code.write_text("b")
+    assert cli.code_commit(code) == git("rev-parse", "HEAD") + "-dirty"
+
+
 def test_11_only_the_2021_map_is_used():
     ids = ["ESA_WorldCover_10m_2020_v100_N30E072", "ESA_WorldCover_10m_2021_v200_N30E072"]
     assert [i.id for i in data.choose_worldcover([_item(i) for i in ids])] == ids[1:]
@@ -147,7 +191,8 @@ def test_unknown_city_gives_exit_code_1(capsys):
 
 
 @pytest.mark.parametrize("text", ["name = 'x'", "[[city]]\nname = 'x'", "[[city]]\nname = 'x'\nlon = 1\nlat = 1\nheight = 3", "not toml",
-                                  "[[city]]\nname = 'x'\nlon = 200.0\nlat = 1.0", "[[city]]\nname = 'x'\nlon = 1.0\nlat = 95.0"])
+                                  "[[city]]\nname = 'x'\nlon = 200.0\nlat = 1.0", "[[city]]\nname = 'x'\nlon = 1.0\nlat = 95.0",
+                                  "[[city]]\nname = 'a/b'\nlon = 1.0\nlat = 1.0", "[[city]]\nname = 5\nlon = 1.0\nlat = 1.0", "[[city]]\nname = ''\nlon = 1.0\nlat = 1.0"])
 def test_bad_settings_stop(tmp_path, text):
     path = tmp_path / "x.toml"
     path.write_text(text)

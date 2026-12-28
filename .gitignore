@@ -3,5 +3,6 @@ __pycache__/
 .pytest_cache/
 dist/
 cityheat-cache/
-results/
+results/*
+!results/study.json
 .DS_Store

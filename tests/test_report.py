@@ -38,8 +38,11 @@ def test_study_table_keeps_satellites_and_times_apart():
     city = _city()
     for i, (sat, time) in enumerate((s, t) for s in ("Terra", "Aqua") for t in ("day", "night")):
         city["satellites"][sat][time]["primary"]["value"] = float(i)
-    text = format_study([city, city], {"H1": {"cities": 2, "state": "NOT TESTED"}})
+    other = copy.deepcopy(city)
+    other["satellites"]["Aqua"]["night"]["missing_days"] = ["2016-05-01"] * 7
+    text = format_study([city, other], {"H1": {"cities": 2, "state": "NOT TESTED"}})
     head, row = text.splitlines()[:2]
     assert head.split("Terra")[1].split()[0] == "day" and head.index("Terra day") < head.index("Terra night") < head.index("Aqua day") < head.index("Aqua night")
     assert row.index("+0.00 K") < row.index("+1.00 K") < row.index("+2.00 K") < row.index("+3.00 K")
+    assert "Most days without an image in any city: Terra day 1, Terra night 1, Aqua day 1, Aqua night 7" in text
     assert "H1: NOT TESTED  cities: 2" in text and "cannot tell" in text and "not air temperature" in text

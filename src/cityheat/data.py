@@ -102,6 +102,14 @@ def _save(path: Path, **arrays: np.ndarray) -> None:
     os.replace(temp, path)
 
 
+def _load(path: Path, *names: str) -> list[np.ndarray]:
+    try:
+        with np.load(path) as saved:
+            return [saved[name] for name in names]
+    except Exception as e:  # a damaged file can fail in many ways
+        raise CityHeatError(f"Cannot read the saved file {path} ({type(e).__name__}: {e}). Delete it and run again.") from e
+
+
 def _window_bytes(src, window: Window) -> int:
     """Compressed size of the blocks that a window touches."""
     block_h, block_w = src.block_shapes[0]
@@ -184,9 +192,8 @@ def load_images(items: list, root: Path, budget: Budget) -> Iterator[Image]:
     _all(lambda item: fetch_item(item, root, budget), todo)
     for item in items:
         name = read_name(item.id)
-        with np.load(image_path(root, item)) as saved:
-            for time, (lst, qc) in LAYERS.items():
-                yield Image(name.satellite, time, name.day, name.tile, saved[lst], saved[qc])
+        for time, layers in LAYERS.items():
+            yield Image(name.satellite, time, name.day, name.tile, *_load(image_path(root, item), *layers))
 
 
 def open_catalog():
@@ -304,8 +311,11 @@ def load_maps(catalog, grid: Grid, root: Path, budget: Budget) -> Maps:
             path = map_path(root, lon, lat)
             if not path.exists():
                 continue  # open sea: stays without data, so its cells never count
-            with np.load(path) as saved:
-                values = saved["height"] if name == "height" else np.where(saved["known"] > 0, saved[name] / np.maximum(saved["known"], 1), np.nan)
+            if name == "height":
+                (values,) = _load(path, "height")
+            else:
+                count, known = _load(path, name, "known")
+                values = np.where(known > 0, count / np.maximum(known, 1), np.nan)
             whole[(north - 1 - lat) * n:(north - lat) * n, (lon - west) * n:(lon - west + 1) * n] = values
         layers[name] = _average(whole, from_origin(west, north, 1 / n, 1 / n), grid)
     return Maps(**layers)

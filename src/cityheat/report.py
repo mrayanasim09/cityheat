@@ -57,6 +57,8 @@ def format_study(results: list[dict], claims: dict | None) -> str:
         for r in results:
             cells = [r["satellites"][sat][time] for sat in SATELLITES for time in ("day", "night")]
             out.append(f"{r['city']['name']:<18}" + "".join(f"{number(c['primary']['value'])} {c['verdict']}".rjust(30) for c in cells))
+        missing = {f"{sat} {time}": max(len(r["satellites"][sat][time]["missing_days"]) for r in results) for sat in SATELLITES for time in ("day", "night")}
+        out.append("Most days without an image in any city: " + ", ".join(f"{k} {n}" for k, n in missing.items()))
     else:
         out.append(format_city(results[0]))
     if claims:

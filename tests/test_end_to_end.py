@@ -178,6 +178,10 @@ def test_command_from_start_to_finish(world, small, tmp_path, monkeypatch, capsy
     crop = {a["label"]: a["countryside_cells"] for a in city["masks"]["areas"]}
     assert 0 < crop["countryside cropland"] < crop["primary"]  # bare land does not count as cropland
     assert "not air temperature" in text
+    made_from = saved["made_from"]
+    assert len(set(made_from["images"])) == 140 and "MOD11A1.A2016122.h24v05.061.2023001000000" in made_from["images"]
+    assert date.fromisoformat(made_from["date"]) and {"python", "numpy", "scipy", "rasterio", "gdal"} == set(made_from["versions"]) and "code_commit" in made_from
+    assert "found 140 of 832 satellite images" in text
 
 
 def test_whole_study_judges_the_claims(tmp_path, monkeypatch, capsys):

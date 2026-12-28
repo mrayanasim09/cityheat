@@ -26,6 +26,8 @@ This shows which areas are compared for one city, without opening any temperatur
 
 `cityheat run` measures all 15 cities of the study. One city uses the same satellite files, so both need about 2.4 GB of temperatures, plus up to 1 GB of maps for the full study. The tool stops before passing 2 GB; allow more with `--max-gb 5`.
 
+A run never replaces an earlier result: move the old file or choose another folder with `--out`. The result file lists the images, the code version and the library versions it was made from.
+
 For another city, write a small file and run `cityheat run mycity.toml`:
 
 ```toml
@@ -33,6 +35,12 @@ For another city, write a small file and run `cityheat run mycity.toml`:
 name = "My City"
 lon = 73.05
 lat = 33.60
+```
+
+If you want to push changes, first turn on the check that keeps private and very large files out:
+
+```bash
+git config core.hooksPath .githooks
 ```
 
 ## How this fits with earlier work
