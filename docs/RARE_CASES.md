@@ -66,3 +66,5 @@ Each row is an automatic test, and most test names hold the row number. "Stop" m
 | 43 | Text says "air temperature" or "felt" about a result | Check fails | M4 |
 | 44 | Run twice | Same numbers | M2 |
 | 45 | A private file type (such as `.gpkg`, `.pdf`, `.env` or `.key`), a path on a private computer or a file over 1 MB is committed | Check fails before push | M2 |
+| 46 | Someone measures a study city by itself before the study has run | Stops before the catalog is opened | M3 |
+| 47 | The study is started on code that is not committed | Stops before the catalog is opened | M3 |

@@ -1,6 +1,6 @@
 """Is a city's heat island bigger than what ordinary countryside shows?"""
 
-__version__ = "0.0.2"
+__version__ = "0.0.3"
 
 
 class CityHeatError(Exception):

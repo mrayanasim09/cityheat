@@ -12,7 +12,7 @@ from rasterio.transform import from_origin
 import fake
 from cityheat import CityHeatError, DownloadError, cli, data
 from cityheat import settings as s
-from cityheat.grid import TILE_M
+from cityheat.grid import TILE_M, Grid
 from cityheat.settings import City, load_cities, pick_cities
 
 SINUSOIDAL = "+proj=sinu +lon_0=0 +x_0=0 +y_0=0 +R=6371007.181 +units=m +no_defs"
@@ -140,24 +140,83 @@ def test_08_limit_also_holds_during_the_download():
     assert budget.used == 900
 
 
-def test_08_limit_of_the_command_line_is_2_gb(monkeypatch):
+def _town(folder, name="Mine"):
+    path = folder / "town.toml"
+    path.write_text(f'[[city]]\nname = "{name}"\nlon = 1.0\nlat = 2.0\n')
+    return str(path)
+
+
+def test_08_limit_of_the_command_line_is_2_gb(tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(data, "Budget", lambda gb: seen.append(gb))
     monkeypatch.setattr(data, "open_catalog", lambda: (_ for _ in ()).throw(CityHeatError("stop here")))
-    assert cli.main(["run", "lahore"]) == 1 and seen == [2.0]
+    assert cli.main(["run", _town(tmp_path), "--out", str(tmp_path)]) == 1 and seen == [2.0]
 
 
 def test_first_result_is_never_overwritten(tmp_path, monkeypatch, capsys):
     """The study runs once. A second run must stop before it downloads anything."""
     monkeypatch.setattr(data, "open_catalog", lambda: pytest.fail("the run went on"))
+    monkeypatch.setattr(cli, "code_commit", lambda: "A")
     (tmp_path / "study.json").write_text("first")
     assert cli.main(["run", "--out", str(tmp_path)]) == 1
     assert "already exists" in capsys.readouterr().err and (tmp_path / "study.json").read_text() == "first"
 
 
+@pytest.mark.parametrize("name", ["sialkot", "Lahore", "file"])
+def test_46_study_city_cannot_be_run_alone_before_the_study(tmp_path, monkeypatch, capsys, name):
+    """It would show temperatures of the study too early."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "study.json").touch()  # left by a run that was killed: not a result
+    monkeypatch.setattr(data, "open_catalog", lambda: pytest.fail("the run went on"))
+    assert cli.main(["run", _town(tmp_path, "sialkot") if name == "file" else name, "--out", str(tmp_path / "other")]) == 1
+    assert "--masks-only" in capsys.readouterr().err and not (tmp_path / "other").exists()
+
+
+def test_46_study_city_can_be_run_after_the_study_and_its_areas_always(tmp_path, monkeypatch, capsys):
+    def stop():
+        raise CityHeatError("reached the catalog")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(data, "open_catalog", stop)
+    for command in (["run", "sialkot", "--masks-only"], ["run", "sialkot"]):
+        assert cli.main(command) == 1 and "reached the catalog" in capsys.readouterr().err
+        (tmp_path / "results").mkdir(exist_ok=True)
+        (tmp_path / "results" / "study.json").write_text("{}")
+
+
+@pytest.mark.parametrize("commit", [None, "abc-dirty"])
+def test_47_study_needs_code_that_can_be_named(tmp_path, monkeypatch, capsys, commit):
+    monkeypatch.setattr(data, "open_catalog", lambda: pytest.fail("the run went on"))
+    monkeypatch.setattr(cli, "code_commit", lambda: commit)
+    assert cli.main(["run", "--out", str(tmp_path)]) == 1
+    assert "commit" in capsys.readouterr().err and not list(tmp_path.iterdir())
+
+
+def test_two_processes_never_share_a_temporary_file(tmp_path, monkeypatch):
+    real, names = np.savez_compressed, []
+    monkeypatch.setattr(np, "savez_compressed", lambda path, **arrays: (names.append(path), real(path, **arrays)))
+    for process in (1, 2):
+        monkeypatch.setattr(data.os, "getpid", lambda: process)
+        data._save(tmp_path / "+31+074.npz", x=np.zeros(3))
+    assert len(set(names)) == 2 and [p.name for p in tmp_path.iterdir()] == ["+31+074.npz"]
+
+
+def test_cache_that_cannot_be_written_is_named(item, tmp_path):
+    (tmp_path / "notes").write_text("x")
+    with pytest.raises(CityHeatError, match="Cannot save .*notes"):
+        data.fetch_item(item, tmp_path / "notes", data.Budget(2))
+
+
+@pytest.mark.parametrize("lon", [179.9, -179.9])
+def test_city_at_the_180_degree_line_stops(tmp_path, lon):
+    with pytest.raises(CityHeatError, match="180"):
+        data.load_maps(None, Grid(lon, -16.8), tmp_path, data.Budget(2))
+
+
 @pytest.mark.parametrize("kind", ["file", "read-only folder"])
 def test_bad_output_folder_stops_at_the_start(tmp_path, monkeypatch, capsys, kind):
     monkeypatch.setattr(data, "open_catalog", lambda: pytest.fail("the run went on"))
+    monkeypatch.setattr(cli, "code_commit", lambda: "A")
     out = tmp_path / "out"
     out.write_text("notes") if kind == "file" else out.mkdir(mode=0o500)
     assert cli.main(["run", "--out", str(out)]) == 1
@@ -199,7 +258,7 @@ def test_unknown_city_gives_exit_code_1(capsys):
     assert "STOPPED: No city 'atlantis'" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("text", ["name = 'x'", "[[city]]\nname = 'x'", "[[city]]\nname = 'x'\nlon = 1\nlat = 1\nheight = 3", "not toml",
+@pytest.mark.parametrize("text", ["city = []", "name = 'x'", "[[city]]\nname = 'x'", "[[city]]\nname = 'x'\nlon = 1\nlat = 1\nheight = 3", "not toml",
                                   "[[city]]\nname = 'x'\nlon = 200.0\nlat = 1.0", "[[city]]\nname = 'x'\nlon = 1.0\nlat = 95.0",
                                   "[[city]]\nname = 'a/b'\nlon = 1.0\nlat = 1.0", "[[city]]\nname = 5\nlon = 1.0\nlat = 1.0", "[[city]]\nname = ''\nlon = 1.0\nlat = 1.0"])
 def test_bad_settings_stop(tmp_path, text):

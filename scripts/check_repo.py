@@ -20,11 +20,14 @@ def problems(repo: str = ".") -> list[str]:
         name = path.rpartition("/")[2].lower()
         if name.endswith(FORBIDDEN) or name.startswith(".env"):
             found.append(f"{path}: this file type must not be public")
-    for line in git("rev-list", "--objects", "--all", repo=repo).decode().splitlines():
-        sha, _, path = line.partition(" ")
-        if not path or git("cat-file", "-t", sha, repo=repo).strip() != b"blob":
+    names = dict(line.partition(" ")[::2] for line in git("rev-list", "--objects", "--all", repo=repo).decode().splitlines())
+    everything, start = git("cat-file", "--batch", repo=repo, data="\n".join(names).encode() + b"\n"), 0
+    for path in names.values():  # each object is one line "sha type size", its content and a line end
+        head = everything.index(b"\n", start)
+        kind, size = everything[start:head].split()[1:]
+        content, start = everything[head + 1:head + 1 + int(size)], head + int(size) + 2
+        if kind != b"blob":
             continue
-        content = git("cat-file", "blob", sha, repo=repo)
         if len(content) > MAX_BYTES:
             found.append(f"{path}: {len(content) / 1e6:.1f} MB, limit is 1 MB")
         if PRIVATE_PATH in content:

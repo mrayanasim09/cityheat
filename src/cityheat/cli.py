@@ -16,8 +16,10 @@ from . import CityHeatError, __version__, data
 from .analysis import Site, analyse, describe_masks
 from .grid import Grid
 from .report import format_masks, format_study
-from .settings import YEARS, City, pick_cities, season_days
+from .settings import YEARS, City, load_cities, pick_cities, season_days
 from .verdict import SATELLITES, count_by_land, judge_claims
+
+RESULTS = Path("results")
 
 
 def code_commit(file: Path = Path(__file__)) -> str | None:
@@ -50,13 +52,29 @@ def _new_file(path: Path) -> TextIO:
         raise CityHeatError(f"Cannot write to {path}: {e}") from e
 
 
+def _protect_study(args: argparse.Namespace, cities: list[City], commit: str | None) -> None:
+    """The study runs once, on code that can be named, and nobody sees one of its cities before that."""
+    if not args.city:
+        if commit is None or commit.endswith("-dirty"):
+            raise CityHeatError("The study needs a git clone without changed files, so that everyone can see which commit ran. Commit or undo your changes first.")
+        return
+    study = {c.name.lower() for c in load_cities()}
+    # A run that was killed leaves an empty file, which is not a result
+    if any(path.is_file() and path.stat().st_size for path in (args.out / "study.json", RESULTS / "study.json")):
+        return
+    if early := [c.name for c in cities if c.name.lower() in study]:
+        raise CityHeatError(f"{', '.join(early)}: part of the study, which has not run yet. Nobody should see its temperatures before that. "
+                            "Use --masks-only to see the areas.")
+
+
 def run(args: argparse.Namespace) -> None:
     cities = pick_cities(args.city)
     if args.masks_only:
         _measure(args, cities)
         return
-    path = args.out / ("study.json" if not args.city else f"{'-'.join(c.name.lower().replace(' ', '-') for c in cities)}.json")
     made_from = _made_from()  # now, because the code can change during a long run
+    _protect_study(args, cities, made_from["code_commit"])
+    path = args.out / ("study.json" if not args.city else f"{'-'.join(c.name.lower().replace(' ', '-') for c in cities)}.json")
     file = _new_file(path)
     try:
         with file:
@@ -103,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     cmd = commands.add_parser("run", help="measure one city, or the whole study")
     cmd.add_argument("city", nargs="*", help="a city of the study, or a .toml file. Leave out for the whole study")
     cmd.add_argument("--masks-only", action="store_true", help="show the areas only; no temperatures are opened")
-    cmd.add_argument("--out", type=Path, default=Path("results"))
+    cmd.add_argument("--out", type=Path, default=RESULTS)
     cmd.add_argument("--cache", type=Path, default=Path("cityheat-cache"))
     cmd.add_argument("--max-gb", type=float, default=2.0, help="stop before downloading more than this (default 2)")
     cmd.set_defaults(func=run)

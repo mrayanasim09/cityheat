@@ -85,9 +85,12 @@ def load_cities(path: Path | None = None) -> list[City]:
     if not path.is_file():
         raise CityHeatError(f"No settings file {path}")
     try:
-        return [City(**raw) for raw in tomllib.loads(path.read_text(encoding="utf-8"))["city"]]
+        cities = [City(**raw) for raw in tomllib.loads(path.read_text(encoding="utf-8"))["city"]]
     except (KeyError, TypeError, tomllib.TOMLDecodeError) as e:
         raise CityHeatError(f"{path}: {e}. Each city needs a [[city]] line, then name, lon and lat.") from e
+    if not cities:
+        raise CityHeatError(f"{path} holds no city")
+    return cities
 
 
 def pick_cities(names: list[str]) -> list[City]:

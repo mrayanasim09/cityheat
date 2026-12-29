@@ -120,8 +120,8 @@ Any change to a rule must be written in section 7 of DECISIONS.md, with a date a
 ## 8. How we know the code works
 
 - **Fake cities.** We build a fake city that is exactly 2 K warmer. The tool must answer 2 K. With 0 K built in, it must not call the city warmer.
-- **Automatic tests.** 223 tests check the rules one by one.
-- **It stops when something is wrong.** For example, if one of the 832 files is missing, or if a day from the pilot appears. It never fills a gap with a guess.
+- **Automatic tests.** 234 tests check the rules one by one.
+- **It stops when something is wrong.** For example, if one of the 832 files is missing, or if a day from the pilot appears. It also refuses to show a study city early, before the study has run. It never fills a gap with a guess.
 - **False alarms.** We also treated ordinary farmland as if it were a city. Only about 5% of such places should stand out. For most city shapes that was true. For the largest shape, Lahore's, it was 23% for Terra at night, so the test is less reliable for very large cities. On made-up landscapes with the real maps, a city without any effect stood out in 1 to 10% of cases ([random_landscapes.txt](random_landscapes.txt)).
 
 ## 9. What is in the project

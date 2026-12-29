@@ -4,7 +4,7 @@
 
 Satellites can show that a city's surface is warmer than the land around it. But one patch of farmland is often warmer than the land around it too, with no city there. `cityheat` measures both. It moves the shape of the city to many rural places nearby, repeats the same measurement there, and calls the city warmer only if it stands out from them.
 
-**Status: early development. There are no results yet.** The rules, the list of cities and the claims to be tested were written first, in [DECISIONS.md](DECISIONS.md).
+**Status: early development. There are no results yet.** The rules, the list of cities and the claims to be tested were written first, in [DECISIONS.md](DECISIONS.md). [How cityheat works](docs/HOW_IT_WORKS.md) explains the whole project in simple English.
 
 ## Try it
 
@@ -24,11 +24,24 @@ This shows which areas are compared for one city, without opening any temperatur
 .venv/bin/cityheat run lahore --masks-only
 ```
 
-`cityheat run` measures all 15 cities of the study. One city uses the same satellite files, so both need about 2.4 GB of temperatures, plus up to 1 GB of maps for the full study. The tool stops before passing 2 GB; allow more with `--max-gb 5`.
+The full study measures 15 cities. It needs about 2.4 GB of temperatures and up to 1 GB of maps. The tool stops before passing 2 GB, so the limit must be raised:
+
+```bash
+.venv/bin/cityheat run --max-gb 5
+```
+
+The study is on hold until its plan has been reviewed. Until it has run, its cities cannot be measured one by one. It also needs a git clone without changed files, so that the result can name the code that made it.
+
+To repeat the study with the same library versions (Python 3.12), install with these two lines:
+
+```bash
+.venv/bin/pip install -r requirements-lock.txt
+.venv/bin/pip install -e . --no-deps
+```
 
 A run never replaces an earlier result: move the old file or choose another folder with `--out`. The result file lists the images, the code version and the library versions it was made from.
 
-For another city, write a small file and run `cityheat run mycity.toml`:
+For another city, write a small file and run `cityheat run mycity.toml --max-gb 5`:
 
 ```toml
 [[city]]

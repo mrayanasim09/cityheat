@@ -187,6 +187,7 @@ def test_command_from_start_to_finish(world, small, tmp_path, monkeypatch, capsy
 def _study(monkeypatch, found: int = 832):
     """The whole study with made-up cities, maps and temperatures."""
     monkeypatch.setattr(cli, "pick_cities", lambda names: [fake.CITY] * 9)
+    monkeypatch.setattr(cli, "code_commit", lambda: "A")  # tests also run on changed code
     monkeypatch.setattr(cli, "Grid", lambda lon, lat: fake.GRID)
     monkeypatch.setattr(cli, "analyse", lambda sites, images: analyse(sites[:1], images) * len(sites))  # nine equal cities, worked out once
     monkeypatch.setattr(data, "open_catalog", lambda: None)

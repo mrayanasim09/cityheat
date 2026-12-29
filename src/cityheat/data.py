@@ -96,10 +96,13 @@ def choose_items(items: list, tile: str, days: set[date]) -> list:
 
 def _save(path: Path, **arrays: np.ndarray) -> None:
     """Write to a temporary name first, so a stopped run never leaves half a file."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(".tmp.npz")
-    np.savez_compressed(temp, **arrays)
-    os.replace(temp, path)
+    temp = path.with_suffix(f".{os.getpid()}.tmp.npz")  # two processes may save the same map
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(temp, **arrays)
+        os.replace(temp, path)
+    except OSError as e:
+        raise CityHeatError(f"Cannot save {path}: {e}") from e
 
 
 def _load(path: Path, *names: str) -> list[np.ndarray]:
@@ -291,6 +294,8 @@ def _average(data: np.ndarray, transform, grid: Grid) -> np.ndarray:
 
 def load_maps(catalog, grid: Grid, root: Path, budget: Budget) -> Maps:
     west, south, east, north = transform_bounds(grid.crs, "EPSG:4326", *grid.bounds, densify_pts=51)
+    if west >= east:
+        raise CityHeatError(f"The area around lon {grid.lon}, lat {grid.lat} crosses the 180 degree line. Not supported yet.")
     west, south, east, north = int(np.floor(west)), int(np.floor(south)), int(np.ceil(east)), int(np.ceil(north))
     squares = [(lon, lat) for lat in range(south, north) for lon in range(west, east)]
     missing = [q for q in squares if not map_path(root, *q).exists()]
