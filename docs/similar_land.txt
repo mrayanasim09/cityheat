@@ -1,19 +1,19 @@
 Output of: python scripts/similar_land.py   (maps only)
 
-| City | Height | Middle height of all places | Cropland around the city | Middle cropland around all places | Separate places, all | Separate places, similar land |
-|---|---|---|---|---|---|---|
-| Lahore | 215 m | 204 m | 89% | 88% | 17 | 17 |
-| Rawalpindi-Islamabad | 511 m | 421 m | 48% | 45% | 13 | 11 |
-| Faisalabad | 186 m | 188 m | 72% | 80% | 48 | 47 |
-| Ludhiana | 250 m | 242 m | 92% | 92% | 32 | 28 |
-| Gujranwala | 229 m | 221 m | 92% | 89% | 79 | 68 |
-| Amritsar | 233 m | 224 m | 93% | 90% | 112 | 109 |
-| Jalandhar | 240 m | 241 m | 90% | 90% | 100 | 74 |
-| Srinagar | 1589 m | none | 50% | none | 0 | 0 |
-| Chandigarh | 325 m | 258 m | 78% | 89% | 52 | 39 |
-| Dehradun | 639 m | 301 m | 6% | 72% | 11 | 0 |
-| Jammu | 334 m | 253 m | 75% | 86% | 56 | 38 |
-| Patiala | 254 m | 256 m | 91% | 90% | 61 | 48 |
-| Sialkot | 252 m | 243 m | 88% | 88% | 134 | 109 |
-| Sargodha | 190 m | 191 m | 69% | 65% | 207 | 147 |
-| Hotan | 1371 m | 1295 m | 39% | 10% | 232 | 55 |
+| City | Height | Middle height of all places | Cropland around the city | Middle cropland around all places | Separate places, all | Cropland within 10 points | Within 20 points (the rule) | Within 30 points |
+|---|---|---|---|---|---|---|---|---|
+| Lahore | 215 m | 204 m | 89% | 88% | 17 | 17 | 17 | 17 |
+| Rawalpindi-Islamabad | 511 m | 421 m | 48% | 45% | 13 | 10 | 11 | 11 |
+| Faisalabad | 186 m | 188 m | 72% | 80% | 48 | 32 | 47 | 48 |
+| Ludhiana | 250 m | 242 m | 92% | 92% | 32 | 26 | 28 | 29 |
+| Gujranwala | 229 m | 221 m | 92% | 89% | 79 | 58 | 68 | 73 |
+| Amritsar | 233 m | 224 m | 93% | 90% | 112 | 92 | 109 | 109 |
+| Jalandhar | 240 m | 241 m | 90% | 90% | 100 | 67 | 74 | 76 |
+| Srinagar | 1589 m | none | 50% | none | 0 | 0 | 0 | 0 |
+| Chandigarh | 325 m | 258 m | 78% | 89% | 52 | 11 | 39 | 42 |
+| Dehradun | 639 m | 301 m | 6% | 72% | 11 | 0 | 0 | 0 |
+| Jammu | 334 m | 253 m | 75% | 86% | 56 | 21 | 38 | 38 |
+| Patiala | 254 m | 256 m | 91% | 90% | 61 | 43 | 48 | 54 |
+| Sialkot | 252 m | 243 m | 88% | 88% | 134 | 101 | 109 | 114 |
+| Sargodha | 190 m | 191 m | 69% | 65% | 207 | 114 | 147 | 164 |
+| Hotan | 1371 m | 1295 m | 39% | 10% | 232 | 22 | 55 | 114 |

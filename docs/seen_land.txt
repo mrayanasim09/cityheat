@@ -1,19 +1,19 @@
 Output of: python scripts/seen_land.py   (maps only; the square of 220 km around Lahore that was seen in the pilot)
 
-| City | City cells seen | Countryside cells seen | Background places that touch seen land |
+| City | City cells seen | Countryside cells seen | Background places on seen land, shape or countryside |
 |---|---|---|---|
 | Lahore | 100% | 100% | 322 of 322 |
 | Rawalpindi-Islamabad | 0% | 0% | 0 of 96 |
-| Faisalabad | 0% | 39% | 180 of 306 |
-| Ludhiana | 0% | 2% | 53 of 118 |
-| Gujranwala | 100% | 100% | 329 of 339 |
-| Amritsar | 100% | 100% | 441 of 452 |
-| Jalandhar | 0% | 40% | 195 of 238 |
+| Faisalabad | 0% | 39% | 213 of 306 |
+| Ludhiana | 0% | 2% | 64 of 118 |
+| Gujranwala | 100% | 100% | 339 of 339 |
+| Amritsar | 100% | 100% | 452 of 452 |
+| Jalandhar | 0% | 40% | 220 of 238 |
 | Srinagar | 0% | 0% | 0 of 0 |
 | Chandigarh | 0% | 0% | 0 of 121 |
 | Dehradun | 0% | 0% | 0 of 0 |
-| Jammu | 0% | 39% | 120 of 137 |
-| Patiala | 0% | 0% | 0 of 138 |
-| Sialkot | 100% | 60% | 291 of 310 |
-| Sargodha | 0% | 0% | 86 of 364 |
+| Jammu | 0% | 39% | 131 of 137 |
+| Patiala | 0% | 0% | 11 of 138 |
+| Sialkot | 100% | 60% | 308 of 310 |
+| Sargodha | 0% | 0% | 159 of 364 |
 | Hotan | 0% | 0% | 0 of 151 |

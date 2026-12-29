@@ -65,6 +65,8 @@ No administrative or national border is used.
 
 ## 5. Background places and verdict
 
+*(Added on 29 December 2026: section 7 of that date adds one condition for background places. At most 12 cities can count since then.)*
+
 **Places.** Move the city's shape, without turning it, in steps of 5 km up to 100 km. Each place gets its **own** countryside by the rules of section 2, with its own median height. A place is used if:
 - all its cells lie in the MODIS tile, and at least 90% of them are rural (under 10% built-up, under 10% water, within 100 m of the place's median height);
 - at least 80% of its 10 to 30 km surroundings lie in the tile;
@@ -90,6 +92,8 @@ NOT DISTINGUISHABLE means "cannot tell", not "no heat island". The range is alwa
 - Clear-sky days only.
 
 ## 6. Three claims, written before looking
+
+*(Added on 29 December 2026: section 7 of that date puts a check before the claims. H1 is no longer the test of the tool.)*
 
 Lahore was seen, so it is left out of all counts. A city counts only if neither satellite gives INSUFFICIENT DATA for that time of day. The maps already show that Srinagar has no usable background place, so at most 13 cities can count.
 
@@ -158,6 +162,12 @@ Lahore was seen, so it is left out of all counts. A city counts only if neither 
 2. **A check comes before the claims (changes section 6).** CHECK: at night, city minus countryside is above 0 on both satellites in at least 80% of the cities that count at night. It needs at least 8 cities, like H1. If the check fails or cannot be tested, H2 and H3 are NOT INTERPRETED, whatever their counts. The counts are still reported.
 
    *Why:* H1 was meant to show that the tool works, but it also fails when the countryside is uneven, even with a perfect tool. Published studies found a positive difference at night in most Indian cities, so the sign is the better test of the tool. H1 stays as a claim, with the same limit.
+
+**29 December 2026. After the second AI review. Not a change of rule.** Added before any study temperature was opened.
+- *Seen land.* `docs/seen_land.txt` first counted a background place only if its shape touched the pilot square. The value of a place also uses its countryside, so now either one counts. The new numbers are higher: see that file.
+- *Simulation.* In the first run under the new rules, a larger spread between cities was applied by night as well. The check then failed, and H2 and H3 looked weaker than they are. Now the spread changes only for the claim in question.
+- *Pilot.* `docs/pilot.txt` is the same before and after the rule on similar land, because the rule removes no place around Lahore.
+- *How the count of places without a city will be read.* It has no limit to pass. If a test that ignores the countryside were enough, it would call about 5% of these places clearly different. If H2 holds and the share is far above 5%, both say that the simple test is misled by ordinary land. If H2 holds and the share is near 5%, H2 holds only because the background range is wide, and nothing is concluded about the simple test. If H2 fails and the share is far above 5%, the simple test is misled by ordinary land, but most clear cities here still stand out.
 
 ### Predictions before the run
 

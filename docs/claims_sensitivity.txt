@@ -11,15 +11,15 @@ Percent of 1000 made-up studies in which each claim holds. Chance alone moves a 
 | H1 | cities differ by 1.2 instead of 0.7 | 0 | 0 | 7 | 35 | 75 | 99 |
 | H2 | main case | 92 | 90 | 83 | 64 | 38 | 5 |
 | H2 | rural spread 1.0 instead of 1.65 | 77 | 70 | 43 | 12 | 2 | 0 |
-| H2 | cities differ by 1.5 instead of 0.7 | 64 | 60 | 50 | 38 | 23 | 4 |
-| H2 | cities differ by 2.5 | 14 | 14 | 10 | 7 | 5 | 1 |
+| H2 | cities differ by 1.5 instead of 0.7 | 71 | 67 | 57 | 43 | 25 | 4 |
+| H2 | cities differ by 2.5 | 30 | 28 | 22 | 17 | 11 | 2 |
 | H2 | years differ by 1.0 instead of 0.4 | 81 (not tested 2) | 79 (not tested 1) | 69 (not tested 1) | 53 | 32 | 3 |
 | H3 | main case | 0 | 2 | 48 | 98 | 100 | 100 |
-| H3 | cities differ by 1.2 instead of 0.7 | 2 | 14 | 51 | 88 | 96 | 97 |
+| H3 | cities differ by 1.2 instead of 0.7 | 2 | 14 | 53 | 90 | 99 | 100 |
 | H3 | years differ by 1.0 instead of 0.4 | 0 | 1 | 31 | 92 | 100 | 100 |
 
 The effect is the average city effect for the check and H1 (night) and H2 (day), and the average filter effect for H3.
-In the cases for H2 and H3, cities are 2 K warmer at night, so that the check can pass.
+In the cases for H2 and H3, cities are 2 K warmer at night, so that the check can pass. Their spread changes only by day (H2) or for the filter effect (H3).
 Negative effects give the same chances for H2, because WARMER and COOLER count alike.
 
 Places with no city that the simple test across years calls clearly different:
