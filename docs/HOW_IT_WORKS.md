@@ -53,7 +53,7 @@ temperature files ──> drop bad pixels ──> one value per day ──> per 
 
 **Step 2. Find its countryside.** We take the cells 10 to 30 km from the city that are less than 10% built-up, less than 10% water, and within 100 m of the city's height. Height matters because higher land is usually cooler.
 
-**Step 3. Find the background places.** We move the shape of the city over the map in steps of 5 km, up to 100 km away. We keep a place if at least 90% of it is rural. Each place gets its own countryside, found by the same rules.
+**Step 3. Find the background places.** We move the shape of the city over the map in steps of 5 km, up to 100 km away. We keep a place if at least 90% of it is rural and its land is like the city's: the height within 100 m, and the share of cropland around it within 20 points. Each place gets its own countryside, found by the same rules.
 
 **Step 4. Drop bad pixels.** Each MODIS pixel comes with a quality flag. We keep pixels whose average error is 2 K or less.
 
@@ -90,19 +90,20 @@ By day, the same places spread much more, 1.53 K. The range went from -3.53 to +
 
 **The size.** The report also says how big the city's own effect can be. Take the city's value and subtract the two ends of the range. For Lahore by day: -0.29 - 3.22 = -3.51, and -0.29 + 3.53 = +3.24. So the effect of the city lies between about -3.5 and +3.2 K. That tells you more than "cannot tell" alone.
 
-## 6. The three claims
+## 6. The check and the three claims
 
 They were written and published before any study temperature was opened.
 
 | | Claim in simple words | Why it is there |
 |---|---|---|
-| H1 | At night, at least 80% of the cities stand out as warmer, on both satellites | A check. Other studies already found warm nights. If H1 fails, suspect the tool or uneven countryside first |
-| H2 | By day, at least 75% of the cities that look clearly different in the usual test do not stand out from countryside | The main claim. It tests the usual way of deciding |
+| Check | At night, at least 80% of the cities are simply warmer than their countryside, on both satellites | Other studies already found this. If it fails, something may be wrong with the tool, so H2 and H3 are not interpreted |
+| H1 | At night, at least 80% of the cities stand out as warmer, on both satellites | Harder than the check. A city must be warmer by more than uneven countryside shows |
+| H2 | By day, at least 75% of the cities that look clearly different in a simple test do not stand out from countryside | The main claim. It tests a common way of thinking about heat islands |
 | H3 | At night, the quality filter changes the result by at least 1 K in at least half of the cities, on both satellites | It shows how much one choice about bad pixels matters |
 
-**"The usual test"** asks only whether the yearly values of a city are clearly different from zero. It does not ask what countryside does.
+**"The simple test"** asks only whether the yearly values of a city are clearly different from zero. It does not ask what countryside does. The report also counts how often this test calls a place *without any city* clearly different.
 
-The study has 15 cities. Lahore does not count because its pilot data was seen. Srinagar cannot count because it has no usable background place. So at most 13 cities count.
+The study has 15 cities. Lahore does not count because its pilot data was seen. Srinagar and Dehradun cannot count because no rural place near them has similar land. So at most 12 cities count.
 
 ## 7. Why the plan came before the data
 
@@ -119,9 +120,9 @@ Any change to a rule must be written in section 7 of DECISIONS.md, with a date a
 ## 8. How we know the code works
 
 - **Fake cities.** We build a fake city that is exactly 2 K warmer. The tool must answer 2 K. With 0 K built in, it must not call the city warmer.
-- **Automatic tests.** 207 tests check the rules one by one. We also put 122 mistakes into copies of the code. The tests noticed 119, and a new test was added for each of the other 3.
+- **Automatic tests.** 219 tests check the rules one by one.
 - **It stops when something is wrong.** For example, if one of the 832 files is missing, or if a day from the pilot appears. It never fills a gap with a guess.
-- **False alarms.** We also treated ordinary farmland as if it were a city. Only about 5% of such places should stand out. For most city shapes that was true. For the largest shape, Lahore's, it was 23% for Terra at night, so the test is less reliable for very large cities.
+- **False alarms.** We also treated ordinary farmland as if it were a city. Only about 5% of such places should stand out. For most city shapes that was true. For the largest shape, Lahore's, it was 23% for Terra at night, so the test is less reliable for very large cities. On made-up landscapes with the real maps, a city without any effect stood out in 1 to 10% of cases ([random_landscapes.txt](random_landscapes.txt)).
 
 ## 9. What is in the project
 
@@ -135,7 +136,7 @@ Any change to a rule must be written in section 7 of DECISIONS.md, with a date a
 | `src/cityheat/masks.py` | Finds the city, the countryside and the background places (steps 1 to 3) |
 | `src/cityheat/stats.py` | Pixels to days, years and results, and the background range (steps 4 to 7) |
 | `src/cityheat/analysis.py` | Puts the steps together for every city |
-| `src/cityheat/verdict.py` | Gives the verdicts and checks H1, H2 and H3 |
+| `src/cityheat/verdict.py` | Gives the verdicts, the check and the counts for H1, H2 and H3 |
 | `src/cityheat/report.py` | Prints the answer as text |
 | `src/cityheat/cli.py` | The command `cityheat run` |
 | `tests/` | The automatic tests |
@@ -147,6 +148,8 @@ These scripts made the files in `docs/`:
 | `scripts/list_cities.py` | `city_list.txt` | Which cities follow the rule? |
 | `scripts/pilot.py` | `pilot.txt` | What did the 11 days around Lahore show? |
 | `scripts/seen_land.py` | `seen_land.txt` | Which other cities' land was seen in the pilot? |
+| `scripts/similar_land.py` | `similar_land.txt` | Which background places have land like the city's? |
+| `scripts/random_landscapes.py` | `random_landscapes.txt` | How often does a city without any effect stand out? (made-up temperatures) |
 | `scripts/claims_sensitivity.py` | `claims_sensitivity.txt` | How likely is each claim to hold? (made-up temperatures) |
 | `scripts/detection_limit.py` | `detection_limit.txt` | How big must a difference be to stand out? (made-up temperatures) |
 

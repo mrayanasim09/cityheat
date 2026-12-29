@@ -3,17 +3,17 @@ Output of: python scripts/seen_land.py   (maps only; the square of 220 km around
 | City | City cells seen | Countryside cells seen | Background places that touch seen land |
 |---|---|---|---|
 | Lahore | 100% | 100% | 322 of 322 |
-| Rawalpindi-Islamabad | 0% | 0% | 0 of 166 |
-| Faisalabad | 0% | 39% | 180 of 309 |
-| Ludhiana | 0% | 2% | 53 of 133 |
-| Gujranwala | 100% | 100% | 332 of 364 |
-| Amritsar | 100% | 100% | 441 of 462 |
-| Jalandhar | 0% | 40% | 195 of 312 |
+| Rawalpindi-Islamabad | 0% | 0% | 0 of 96 |
+| Faisalabad | 0% | 39% | 180 of 306 |
+| Ludhiana | 0% | 2% | 53 of 118 |
+| Gujranwala | 100% | 100% | 329 of 339 |
+| Amritsar | 100% | 100% | 441 of 452 |
+| Jalandhar | 0% | 40% | 195 of 238 |
 | Srinagar | 0% | 0% | 0 of 0 |
-| Chandigarh | 0% | 0% | 0 of 143 |
-| Dehradun | 0% | 0% | 0 of 32 |
-| Jammu | 0% | 39% | 180 of 214 |
-| Patiala | 0% | 0% | 0 of 170 |
-| Sialkot | 100% | 60% | 295 of 371 |
-| Sargodha | 0% | 0% | 102 of 555 |
-| Hotan | 0% | 0% | 0 of 729 |
+| Chandigarh | 0% | 0% | 0 of 121 |
+| Dehradun | 0% | 0% | 0 of 0 |
+| Jammu | 0% | 39% | 120 of 137 |
+| Patiala | 0% | 0% | 0 of 138 |
+| Sialkot | 100% | 60% | 291 of 310 |
+| Sargodha | 0% | 0% | 86 of 364 |
+| Hotan | 0% | 0% | 0 of 151 |

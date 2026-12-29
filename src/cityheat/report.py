@@ -50,11 +50,11 @@ def format_city(result: dict) -> str:
                     f"  City minus countryside: {number(p['value'])}",
                     f"  Ordinary countryside:   {number(b['low'])} to {number(b['high'])}  ({b['places']} places, {b['separate']} separate)"]
             if b["places"]:
-                out.append(f"  Usual test calls {r['places_conventionally_clear']} of these {b['places']} places without a city clearly different")
+                out.append(f"  Simple test calls {r['places_conventionally_clear']} of these {b['places']} places without a city clearly different")
             if r["verdict"] != INSUFFICIENT:
                 out.append(f"  Not explained by ordinary countryside: {not_explained(r)}")
                 out.append(f"  Single years outside that range: {r['years_outside_background']} of {sum(v is not None for v in p['years'].values())}")
-                out.append("  Usual test, across years only: " + ("clearly different" if r["conventionally_clear"] else "not clearly different")
+                out.append("  Simple test, across years only: " + ("clearly different" if r["conventionally_clear"] else "not clearly different")
                            + f"  [{number(p['low'], '')}, {number(p['high'], '')}]")
             if r["sign_changes"]:
                 out.append(f"  SIGN CHANGES with: {', '.join(r['sign_changes'])}")
@@ -75,7 +75,7 @@ def format_study(results: list[dict], claims: dict | None, by_land: dict | None 
         out.append("\nNot explained by ordinary countryside:")
         for r in results:
             out.append(f"{r['city']['name']:<18}" + "".join(not_explained(r["satellites"][sat][time]).rjust(30) for sat in SATELLITES for time in ("day", "night")))
-        out.append("\nPlaces without a city that the usual test calls clearly different:")
+        out.append("\nPlaces without a city that the simple test calls clearly different:")
         for r in results:
             out.append(f"{r['city']['name']:<18}" + "".join(clear_places(r["satellites"][sat][time]).rjust(30) for sat in SATELLITES for time in ("day", "night")))
         out.append("")

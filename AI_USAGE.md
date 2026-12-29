@@ -26,3 +26,8 @@
 - **What the owner did:** asked for the plan and the review.
 - **Later the same day:** the AI saved the pilot calculation as a script and ran it on the 11 days already seen, corrected two statements about the pilot in `DECISIONS.md`, simulated how large a difference must be to stand out (made-up temperatures only), and added two things to the report: the size of the effect that each verdict leaves possible, and separate counts for cities whose land was and was not seen. No verdict or claim rule changed.
 - **What the owner did:** agreed to the pilot script and asked for these weak points to be made stronger. Has not yet checked the changes.
+
+## Strict AI review of the plan paper, 29 December 2026
+- **Tool:** Claude Code (Claude Opus 5.6). A separate AI agent played the reviewers of PCI Registered Reports and tried to have the paper rejected.
+- **What it did:** the reviewer found no fault that ends the study, but two that needed a change of rule: background places on land unlike the city's, and H1 used as a test of the tool. The AI confirmed both on maps and with made-up temperatures, wrote the changes into `DECISIONS.md` section 7, committed them, and only then changed the code and tests. It also added three outputs for information, a simple guide (`docs/HOW_IT_WORKS.md`) and scripts that save every number the paper quotes. No study temperature was read.
+- **What the owner did:** asked for the review and approved both changes of rule. Has not yet checked the code.

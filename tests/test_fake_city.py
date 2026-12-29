@@ -28,7 +28,7 @@ def test_19_swapped_city_and_countryside_flips_the_sign():
 
 
 def test_35_countryside_as_uneven_as_the_city_is_not_distinguishable():
-    """The city is 2 K warmer in every year, but ordinary places differ just as much. The usual test calls this clear."""
+    """The city is 2 K warmer in every year, but ordinary places differ just as much. The simple test calls this clear."""
     from scipy import ndimage
     rough = ndimage.gaussian_filter(np.random.default_rng(4).normal(0, 1, (fake.N, fake.N)), 6)
     r = fake.terra_day(fake.run(field=rough / rough.std() * 2.5 * (fake.FROM_MIDDLE > 45)))

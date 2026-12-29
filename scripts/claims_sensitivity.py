@@ -70,7 +70,7 @@ def chances(job: tuple[str, float, dict]) -> str:
 
 
 def clear_without_a_city(place_sd: float, year_sd: float) -> float:
-    """Percent of places without any city that the usual test across years calls clearly different."""
+    """Percent of places without any city that the simple test across years calls clearly different."""
     rng = np.random.default_rng(20261229)
     return 100 * np.mean([result(rng, rng.normal(0, place_sd), year_sd).clear for _ in range(4000)])
 
@@ -105,7 +105,7 @@ def main() -> None:
     print("\nThe effect is the average city effect for the check and H1 (night) and H2 (day), and the average filter effect for H3.")
     print(f"In the cases for H2 and H3, cities are {WARM_NIGHT:g} K warmer at night, so that the check can pass.")
     print("Negative effects give the same chances for H2, because WARMER and COOLER count alike.")
-    print("\nPlaces with no city that the usual test across years calls clearly different:\n")
+    print("\nPlaces with no city that the simple test across years calls clearly different:\n")
     print("| Rural spread | Years differ by | Percent called clear |\n|---|---|---|")
     for place_sd, year_sd in ((DAY_SD, YEAR_SD), (DAY_SD, 1.0), (1.0, YEAR_SD), (NIGHT_SD, YEAR_SD)):
         print(f"| {place_sd} K | {year_sd} K | {clear_without_a_city(place_sd, year_sd):.0f} |")

@@ -153,7 +153,7 @@ Lahore was seen, so it is left out of all counts. A city counts only if neither 
 
    *Why:* the old rule compared each place with its own height only. The test treats the city as one more place in the same landscape, and for two cities that was not true. Dehradun lies at 639 m, and none of its places is within 100 m of that. Its countryside is 6% cropland, but the middle value for its places is 72%. Hotan is an oasis with 39% cropland around it, and the middle value for its places is 10%. The limit of 100 m is the one already used for the countryside. The limit of 20 points is a judgement.
 
-   *What it does:* counted on the maps, Dehradun keeps 0 separate places and will get INSUFFICIENT DATA, so at most 12 cities can count and not 13. All others keep at least 11 of the 10 that are needed. The owner's prediction for Dehradun stays in the table and cannot be scored.
+   *What it does:* counted on the maps, Dehradun keeps 0 separate places and will get INSUFFICIENT DATA, so at most 12 cities can count and not 13. The other cities that can count keep at least 11 separate places, and 10 are needed. Srinagar had no place under the old rule either. In the pilot square nothing changes, because the land around Lahore is even. The owner's prediction for Dehradun stays in the table and cannot be scored.
 
 2. **A check comes before the claims (changes section 6).** CHECK: at night, city minus countryside is above 0 on both satellites in at least 80% of the cities that count at night. It needs at least 8 cities, like H1. If the check fails or cannot be tested, H2 and H3 are NOT INTERPRETED, whatever their counts. The counts are still reported.
 

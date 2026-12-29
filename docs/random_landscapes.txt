@@ -1,0 +1,19 @@
+Output of: python scripts/random_landscapes.py   (real maps, made-up temperatures, 1000 landscapes for each number)
+
+| City | Smooth over 8 km | Smooth over 20 km |
+|---|---|---|
+| Lahore | 4% | 6% |
+| Rawalpindi-Islamabad | 5% | 10% |
+| Faisalabad | 6% | 6% |
+| Ludhiana | 7% | 10% |
+| Gujranwala | 6% | 5% |
+| Amritsar | 6% | 5% |
+| Jalandhar | 6% | 5% |
+| Chandigarh | 7% | 9% |
+| Jammu | 6% | 9% |
+| Patiala | 5% | 1% |
+| Sialkot | 6% | 6% |
+| Sargodha | 6% | 5% |
+| Hotan | 6% | 4% |
+
+The target is 5%. Chance alone moves a number by up to about 1.4.
