@@ -70,4 +70,4 @@ MODIS land surface temperature (NASA), ESA WorldCover 2021 (CC BY 4.0, © ESA Wo
 
 ## Questions, licence and AI use
 
-To report a problem or suggest a change, see [CONTRIBUTING.md](CONTRIBUTING.md). MIT licence. AI tools helped to write the code; see [AI_USAGE.md](AI_USAGE.md).
+To report a problem or suggest a change, see [CONTRIBUTING.md](CONTRIBUTING.md). MIT licence. AI tools helped to write the code.

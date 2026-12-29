@@ -169,4 +169,4 @@ These scripts made the files in `docs/`:
 
 **Do the results tell us why a city is warm?** No. They show a difference, not its cause.
 
-**Did AI do this?** An AI tool wrote the code and helped to design the test. The owner chose the project, approved the rules and made the predictions. [AI_USAGE.md](../AI_USAGE.md) has the details.
+**Did AI do this?** An AI tool wrote the code and helped to design the test. The owner chose the project, approved the rules and made the predictions.
