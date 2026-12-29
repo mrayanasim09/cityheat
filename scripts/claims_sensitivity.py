@@ -21,7 +21,7 @@ import numpy as np
 
 from cityheat import settings as s
 from cityheat.stats import Result, background_range, summarise
-from cityheat.verdict import NOT_TESTED, SATELLITES, HELD, decide, judge_claims
+from cityheat.verdict import HELD, NOT_INTERPRETED, NOT_TESTED, SATELLITES, decide, judge_claims
 
 SEPARATE_PLACES = (11, 47, 28, 68, 109, 74, 39, 38, 48, 109, 147, 55)  # docs/city_list.txt, without Lahore and cities with fewer than 10
 RUNS = 1000
@@ -37,13 +37,14 @@ def result(rng: np.random.Generator, level: float, year_sd: float) -> Result:
     return summarise("made up", {y: np.full(s.MIN_DAYS, rng.normal(level, year_sd)) for y in s.YEARS})
 
 
-def fake_study(rng, night: float, day: float, filter_effect: float, night_sd=NIGHT_SD, day_sd=DAY_SD, city_sd=CITY_SD, year_sd=YEAR_SD) -> dict:
+def fake_study(rng, night: float, day: float, filter_effect: float, night_sd=NIGHT_SD, day_sd=DAY_SD,
+               city_night_sd=CITY_SD, city_day_sd=CITY_SD, filter_sd=CITY_SD, year_sd=YEAR_SD) -> dict:
     cities = []
     for m in SEPARATE_PLACES:
         satellites: dict = {sat: {} for sat in SATELLITES}
-        for time, mean, place_sd in (("night", night, night_sd), ("day", day, day_sd)):
+        for time, mean, city_sd, place_sd in (("night", night, city_night_sd, night_sd), ("day", day, city_day_sd, day_sd)):
             effect, luck = rng.normal(mean, city_sd), rng.normal(0, place_sd, m + 1)
-            strict = rng.normal(filter_effect, city_sd)
+            strict = rng.normal(filter_effect, filter_sd)
             for sat in SATELLITES:
                 levels = SHARED**0.5 * luck + (1 - SHARED) ** 0.5 * rng.normal(0, place_sd, m + 1)
                 primary = result(rng, effect + levels[0], year_sd)
@@ -60,13 +61,14 @@ def fake_study(rng, night: float, day: float, filter_effect: float, night_sd=NIG
 
 
 def chances(job: tuple[str, float, dict]) -> str:
-    """Percent of made-up studies in which a claim holds, and in which it is not tested."""
+    """Percent of made-up studies in which a claim holds, and in which it is not tested or not interpreted."""
     claim, effect, options = job
     rng = np.random.default_rng(20261228)
     # H2 and H3 count only after the check at night, so for them the cities are warm at night.
     night = effect if claim in ("CHECK", "H1") else WARM_NIGHT
     states = [fake_study(rng, night, effect, effect, **options)[claim]["state"] for _ in range(RUNS)]
-    return f"{100 * states.count(HELD) / RUNS:.0f}" + (f" (not tested {n})" if (n := round(100 * states.count(NOT_TESTED) / RUNS)) else "")
+    other = [f"{state.lower()} {n}" for state in (NOT_TESTED, NOT_INTERPRETED) if (n := round(100 * states.count(state) / RUNS))]
+    return f"{100 * states.count(HELD) / RUNS:.0f}" + (f" ({', '.join(other)})" if other else "")
 
 
 def clear_without_a_city(place_sd: float, year_sd: float) -> float:
@@ -81,14 +83,14 @@ ROWS = [
     ("H1", "main case", {}),
     ("H1", "rural spread 0.5 instead of 0.27", {"night_sd": 0.5}),
     ("H1", "rural spread 1.0", {"night_sd": 1.0}),
-    ("H1", "cities differ by 1.2 instead of 0.7", {"city_sd": 1.2}),
+    ("H1", "cities differ by 1.2 instead of 0.7", {"city_night_sd": 1.2}),
     ("H2", "main case", {}),
     ("H2", "rural spread 1.0 instead of 1.65", {"day_sd": 1.0}),
-    ("H2", "cities differ by 1.5 instead of 0.7", {"city_sd": 1.5}),
-    ("H2", "cities differ by 2.5", {"city_sd": 2.5}),
+    ("H2", "cities differ by 1.5 instead of 0.7", {"city_day_sd": 1.5}),
+    ("H2", "cities differ by 2.5", {"city_day_sd": 2.5}),
     ("H2", "years differ by 1.0 instead of 0.4", {"year_sd": 1.0}),
     ("H3", "main case", {}),
-    ("H3", "cities differ by 1.2 instead of 0.7", {"city_sd": 1.2}),
+    ("H3", "cities differ by 1.2 instead of 0.7", {"filter_sd": 1.2}),
     ("H3", "years differ by 1.0 instead of 0.4", {"year_sd": 1.0}),
 ]
 
@@ -103,7 +105,7 @@ def main() -> None:
     for i, (claim, name, _) in enumerate(ROWS):
         print(f"| {claim} | {name} | " + " | ".join(cells[i * len(EFFECTS): (i + 1) * len(EFFECTS)]) + " |")
     print("\nThe effect is the average city effect for the check and H1 (night) and H2 (day), and the average filter effect for H3.")
-    print(f"In the cases for H2 and H3, cities are {WARM_NIGHT:g} K warmer at night, so that the check can pass.")
+    print(f"In the cases for H2 and H3, cities are {WARM_NIGHT:g} K warmer at night, so that the check can pass. Their spread changes only by day (H2) or for the filter effect (H3).")
     print("Negative effects give the same chances for H2, because WARMER and COOLER count alike.")
     print("\nPlaces with no city that the simple test across years calls clearly different:\n")
     print("| Rural spread | Years differ by | Percent called clear |\n|---|---|---|")

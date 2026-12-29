@@ -124,10 +124,10 @@ def land_of(maps: Maps, area: Area) -> np.ndarray:
     return np.array([np.median(known), maps.crop.ravel()[area.ring].mean()])
 
 
-def similar_land(lands: np.ndarray, reference: np.ndarray) -> np.ndarray:
+def similar_land(lands: np.ndarray, reference: np.ndarray, max_crop_diff: float = s.MAX_CROP_DIFF) -> np.ndarray:
     """Which places have land like the reference: height within 100 m, cropland within 20 points."""
     height, crop = np.abs(np.reshape(lands, (-1, 2)) - reference).T
-    return (height <= s.MAX_HEIGHT_DIFF_M) & (crop <= s.MAX_CROP_DIFF + 1e-9)
+    return (height <= s.MAX_HEIGHT_DIFF_M) & (crop <= max_crop_diff + 1e-9)
 
 
 def count_separate(places: list[Area]) -> int:
